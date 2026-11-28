@@ -34,8 +34,16 @@ public struct MatchRules: Equatable, Hashable, Codable, Sendable {
         case superTiebreak
     }
 
-    /// Na kolik setů se hraje: 1, 3 nebo 5 (zápas vyhraje, kdo získá většinu).
-    public var bestOfSets: Int
+    /// Na kolik setů se hraje. Jako `enum` místo `Int`, takže neplatná
+    /// hodnota (např. 2 nebo 0) nejde vůbec zapsat ani načíst z JSONu.
+    public enum BestOf: Int, CaseIterable, Codable, Sendable {
+        case one = 1
+        case three = 3
+        case five = 5
+    }
+
+    /// Na kolik setů se hraje (zápas vyhraje, kdo získá většinu).
+    public var bestOf: BestOf
     /// Pravidlo pro shodu 40:40.
     public var deuceRule: DeuceRule
     /// `true` = při 6:6 se hraje tiebreak do 7. `false` = set se hraje,
@@ -52,23 +60,21 @@ public struct MatchRules: Equatable, Hashable, Codable, Sendable {
     public static let superTiebreakPoints = 10
 
     public init(
-        bestOfSets: Int = 3,
+        bestOf: BestOf = .three,
         deuceRule: DeuceRule = .goldenPoint,
         tiebreakAtSixAll: Bool = true,
         finalSet: FinalSetFormat = .fullSet
     ) {
-        // `precondition` zastaví program při chybě programátora (např. bestOfSets = 2).
-        precondition([1, 3, 5].contains(bestOfSets), "bestOfSets musí být 1, 3 nebo 5")
-        self.bestOfSets = bestOfSets
+        self.bestOf = bestOf
         self.deuceRule = deuceRule
         self.tiebreakAtSixAll = tiebreakAtSixAll
         self.finalSet = finalSet
     }
 
     /// Výchozí pravidla: na 3 sety, Golden Point, tiebreak při 6:6, celý třetí set.
-    /// Odpovídá výchozím hodnotám v tabulce `matches` (golden_point, tiebreak, planned_sets).
+    /// Odpovídá výchozím hodnotám v tabulce `matches` (planned_sets, deuce_rule, tiebreak, final_set).
     public static let standard = MatchRules()
 
     /// Kolik setů musí tým vyhrát, aby vyhrál zápas (2 z 3, 3 z 5).
-    public var setsToWin: Int { bestOfSets / 2 + 1 }
+    public var setsToWin: Int { bestOf.rawValue / 2 + 1 }
 }

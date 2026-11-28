@@ -20,39 +20,59 @@ public struct PointRecord: Equatable, Hashable, Codable, Sendable {
 
 /// Zápas, který se právě hraje. Tohle bude používat ViewModel na hodinkách.
 ///
-/// Undo funguje jednoduše: před každým bodem si uložíme kopii celého stavu.
-/// Vrácení bodu = vytáhnout poslední kopii. Stav je malý `struct`, takže
-/// i stovky bodů zaberou jen pár kilobajtů.
-public struct PadelMatch: Equatable, Codable, Sendable {
+/// **Undo:** před každým bodem si uložíme stav *před* bodem spolu se záznamem
+/// bodu do jednoho kroku (`Step`). Vrácení bodu = odebrat poslední krok.
+/// Protože stav a záznam jsou v jednom prvku pole, nemůžou se rozejít.
+///
+/// **Ukládání:** do JSONu jdou jen pravidla, kdo podával první a seznam vítězů
+/// bodů. Při načtení se zápas celý znovu přehraje, takže i poškozená nebo
+/// podvržená data nikdy nevytvoří nemožné skóre.
+public struct PadelMatch: Equatable, Sendable {
 
+    /// Jeden krok historie: stav před bodem a záznam toho bodu.
+    private struct Step: Equatable, Sendable {
+        let stateBefore: MatchState
+        let record: PointRecord
+    }
+
+    /// Kdo podával první gem zápasu.
+    public let firstServer: Team
     /// Aktuální skóre.
     public private(set) var state: MatchState
-    /// Stavy před jednotlivými body (nejstarší první) – zásobník pro undo.
-    private var history: [MatchState] = []
-    /// Odehrané body v pořadí. Body vrácené přes undo tu nejsou.
-    public private(set) var points: [PointRecord] = []
+    /// Odehrané kroky v pořadí (nejstarší první).
+    private var steps: [Step] = []
 
     public init(rules: MatchRules = .standard, firstServer: Team = .team1) {
+        self.firstServer = firstServer
         state = MatchState(rules: rules, firstServer: firstServer)
     }
 
-    /// Obnoví zápas z uloženého seznamu vítězů bodů (např. po pádu aplikace).
-    public init(rules: MatchRules, firstServer: Team, replaying winners: [Team]) {
+    /// Obnoví zápas ze seznamu vítězů bodů (např. po pádu aplikace).
+    /// Vrací `nil`, pokud seznam obsahuje body po konci zápasu, tedy nedává smysl.
+    public init?(rules: MatchRules, firstServer: Team, replaying winners: [Team]) {
         self.init(rules: rules, firstServer: firstServer)
-        for team in winners { scorePoint(for: team) }
+        for team in winners {
+            guard scorePoint(for: team) != nil else { return nil }
+        }
     }
 
     public var rules: MatchRules { state.rules }
     public var isFinished: Bool { state.isFinished }
-    public var canUndo: Bool { !history.isEmpty }
+    public var canUndo: Bool { !steps.isEmpty }
+
+    /// Odehrané body v pořadí. Body vrácené přes undo tu nejsou.
+    public var points: [PointRecord] { steps.map(\.record) }
+
+    /// Vítězové bodů v pořadí – to stačí k úplnému obnovení zápasu.
+    public var pointWinners: [Team] { steps.map(\.record.winner) }
 
     /// Připíše bod. Vrací záznam bodu, nebo `nil`, když je zápas už dohraný.
     @discardableResult
     public mutating func scorePoint(for team: Team) -> PointRecord? {
-        guard !state.isFinished, let server = state.server else { return nil }
+        guard let server = state.server else { return nil } // nil = zápas skončil
 
         let record = PointRecord(
-            seq: points.count + 1,
+            seq: steps.count + 1,
             setNumber: state.setNumber,
             gameNumber: state.gameNumber,
             winner: team,
@@ -60,8 +80,7 @@ public struct PadelMatch: Equatable, Codable, Sendable {
             isDecidingPoint: state.isDecidingPoint,
             isTiebreak: state.isTiebreak
         )
-        history.append(state)
-        points.append(record)
+        steps.append(Step(stateBefore: state, record: record))
         state.scorePoint(for: team)
         return record
     }
@@ -69,9 +88,40 @@ public struct PadelMatch: Equatable, Codable, Sendable {
     /// Vrátí poslední bod. Vrací `false`, když není co vracet.
     @discardableResult
     public mutating func undo() -> Bool {
-        guard let previous = history.popLast() else { return false }
-        state = previous
-        points.removeLast()
+        guard let last = steps.popLast() else { return false }
+        state = last.stateBefore
         return true
+    }
+}
+
+// MARK: - Ukládání (Codable)
+
+extension PadelMatch: Codable {
+
+    /// Názvy klíčů v JSONu.
+    private enum CodingKeys: String, CodingKey {
+        case rules, firstServer, pointWinners
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(rules, forKey: .rules)
+        try container.encode(firstServer, forKey: .firstServer)
+        try container.encode(pointWinners, forKey: .pointWinners)
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let rules = try container.decode(MatchRules.self, forKey: .rules)
+        let firstServer = try container.decode(Team.self, forKey: .firstServer)
+        let winners = try container.decode([Team].self, forKey: .pointWinners)
+
+        guard let match = PadelMatch(rules: rules, firstServer: firstServer, replaying: winners) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .pointWinners, in: container,
+                debugDescription: "Seznam bodů pokračuje i po konci zápasu."
+            )
+        }
+        self = match
     }
 }

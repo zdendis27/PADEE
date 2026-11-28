@@ -222,9 +222,11 @@ struct MatchTests {
         #expect(state.server == nil)
     }
 
-    @Test("Počet setů potřebných k výhře", arguments: [(1, 1), (3, 2), (5, 3)])
-    func setsToWin(bestOf: Int, needed: Int) {
-        let rules = MatchRules(bestOfSets: bestOf)
+    @Test("Počet setů potřebných k výhře", arguments: [
+        (MatchRules.BestOf.one, 1), (.three, 2), (.five, 3),
+    ])
+    func setsToWin(bestOf: MatchRules.BestOf, needed: Int) {
+        let rules = MatchRules(bestOf: bestOf)
         #expect(rules.setsToWin == needed)
 
         var state = MatchState(rules: rules)

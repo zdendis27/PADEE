@@ -10,7 +10,7 @@
 - Kdo podává (i střídání po dvou bodech v tiebreaku).
 - Gamebol / brejkbol / setbol / mečbol (`situation(for:)`) pro haptiku na hodinkách.
 - **Undo** libovolného počtu bodů a záznam bodů (`PointRecord`) ve tvaru tabulky `points` v Supabase.
-- Vše je `Codable`, takže se rozehraný zápas dá uložit a obnovit.
+- `PadelMatch` je `Codable`: ukládá jen pravidla a vítěze bodů a při načtení zápas přehraje, takže poškozená data nevytvoří nemožné skóre.
 
 ## Soubory
 | Soubor | Co obsahuje |

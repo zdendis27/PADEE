@@ -3,6 +3,10 @@
 // Myšlenka: `MatchState` je „fotka“ skóre. Funkce `scorePoint(for:)` z ní udělá
 // další fotku. Nic jiného (UI, databáze, čas) do výpočtu nevstupuje, proto se dá
 // logika skóre spolehlivě otestovat unit testy.
+//
+// `MatchState` schválně není `Codable`: stav se nikdy nenačítá „naslepo“ z dat,
+// vždy vzniká přehráním bodů (viz `PadelMatch`). Díky tomu nemůže vzniknout
+// nesmyslné skóre typu 9:9 v gemech nebo tři vítězné sety.
 
 /// Výsledek jednoho dohraného setu.
 public struct SetResult: Equatable, Hashable, Codable, Sendable {
@@ -20,7 +24,7 @@ public struct SetResult: Equatable, Hashable, Codable, Sendable {
 }
 
 /// Co se právě hraje.
-public enum PlayMode: String, Equatable, Hashable, Codable, Sendable {
+public enum PlayMode: Equatable, Hashable, Sendable {
     /// Běžný gem (0, 15, 30, 40).
     case game
     /// Tiebreak za stavu 6:6, do 7 bodů.
@@ -30,7 +34,7 @@ public enum PlayMode: String, Equatable, Hashable, Codable, Sendable {
 }
 
 /// Zvláštní chvíle před dalším bodem, kterou UI ohlásí haptikou nebo barvou.
-public enum PointSituation: String, Equatable, Codable, Sendable {
+public enum PointSituation: Equatable, Hashable, Sendable {
     /// Tým podává a bodem vyhraje gem.
     case gamePoint
     /// Tým přijímá a bodem vezme soupeři podání (brejk).
@@ -42,7 +46,7 @@ public enum PointSituation: String, Equatable, Codable, Sendable {
 }
 
 /// Kompletní skóre zápasu v jednom okamžiku.
-public struct MatchState: Equatable, Hashable, Codable, Sendable {
+public struct MatchState: Equatable, Hashable, Sendable {
 
     // MARK: - Uložená data
 
@@ -118,7 +122,8 @@ public struct MatchState: Equatable, Hashable, Codable, Sendable {
         return deuceNumber >= decidingDeuce
     }
 
-    /// Je v gemu shoda (40:40) a hraje se na výhody?
+    /// Je v gemu shoda (40:40)? Platí pro všechna pravidla, rozhodující bod
+    /// zvlášť ukazuje `isDecidingPoint`.
     public var isDeuce: Bool {
         mode == .game && points.team1 == points.team2 && points.team1 >= 3
     }

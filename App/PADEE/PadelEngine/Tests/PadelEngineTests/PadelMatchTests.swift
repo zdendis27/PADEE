@@ -34,7 +34,7 @@ struct PadelMatchTests {
 
     @Test("Undo vrátí i konec zápasu")
     func undoMatchEnd() {
-        var match = PadelMatch(rules: MatchRules(bestOfSets: 1))
+        var match = PadelMatch(rules: MatchRules(bestOf: .one))
         for _ in 0..<24 { match.scorePoint(for: .team2) }
         #expect(match.isFinished)
         let afterEnd = match.scorePoint(for: .team1)
@@ -96,6 +96,14 @@ struct PadelMatchTests {
 
         let restored = PadelMatch(rules: .standard, firstServer: .team2, replaying: winners)
         #expect(restored == live)
+        #expect(restored?.pointWinners == winners)
+    }
+
+    @Test("Obnovení odmítne body po konci zápasu")
+    func replayRejectsPointsAfterEnd() {
+        let winners = Array(repeating: Team.team1, count: 24 + 1) // set 6:0 + bod navíc
+        let restored = PadelMatch(rules: MatchRules(bestOf: .one), firstServer: .team1, replaying: winners)
+        #expect(restored == nil)
     }
 
     @Test("Zápas jde uložit do JSON a načíst zpět (Codable)")
@@ -106,6 +114,29 @@ struct PadelMatchTests {
         let data = try JSONEncoder().encode(match)
         let decoded = try JSONDecoder().decode(PadelMatch.self, from: data)
         #expect(decoded == match)
-        #expect(decoded.canUndo) // historie pro undo se uložila taky
+        #expect(decoded.canUndo) // undo funguje i po načtení
+    }
+
+    @Test("Načtení odmítne neplatná pravidla", arguments: [
+        #"{"rules":{"bestOf":2,"deuceRule":"goldenPoint","tiebreakAtSixAll":true,"finalSet":"fullSet"},"firstServer":1,"pointWinners":[]}"#,
+        #"{"rules":{"bestOf":3,"deuceRule":"cokoli","tiebreakAtSixAll":true,"finalSet":"fullSet"},"firstServer":1,"pointWinners":[]}"#,
+        #"{"rules":{"bestOf":3,"deuceRule":"goldenPoint","tiebreakAtSixAll":true,"finalSet":"fullSet"},"firstServer":3,"pointWinners":[]}"#,
+        #"{"rules":{"bestOf":3,"deuceRule":"goldenPoint","tiebreakAtSixAll":true,"finalSet":"fullSet"},"firstServer":1,"pointWinners":[1,0]}"#,
+    ])
+    func decodingRejectsInvalidData(json: String) {
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(PadelMatch.self, from: Data(json.utf8))
+        }
+    }
+
+    @Test("Načtení odmítne body po konci zápasu")
+    func decodingRejectsPointsAfterEnd() throws {
+        var match = PadelMatch(rules: MatchRules(bestOf: .one))
+        for _ in 0..<24 { match.scorePoint(for: .team1) }
+        var json = String(decoding: try JSONEncoder().encode(match), as: UTF8.self)
+        json = json.replacingOccurrences(of: "\"pointWinners\":[", with: "\"pointWinners\":[1,") // 25. bod po konci
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(PadelMatch.self, from: Data(json.utf8))
+        }
     }
 }
