@@ -20,7 +20,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(20);
+select plan(23);
 
 
 -- -----------------------------------------------------------------------------
@@ -153,6 +153,25 @@ select throws_ok(
 -- Bob zkusí přepsat cizí profil (0 řádků) a upravit svůj (projde).
 update public.profiles set display_name = 'Hacker' where id = 'aaaaaaaa-0000-0000-0000-000000000001';
 update public.profiles set display_name = 'Bob B.' where id = 'bbbbbbbb-0000-0000-0000-000000000002';
+
+-- Bob zkusí změnit sloupce, které mu nepatří (migrace 3: práva na sloupce).
+select throws_ok(
+  $$ update public.profiles set padee_id = 'ZZZZZ' where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
+  '42501', null,
+  'Bob NEMŮŽE si sám přepsat PADEE ID'
+);
+
+select throws_ok(
+  $$ update public.profiles set padee_id_changed = false where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
+  '42501', null,
+  'Bob NEMŮŽE vynulovat příznak změny PADEE ID'
+);
+
+select throws_ok(
+  $$ update public.profiles set avatar_url = 'javascript:alert(1)' where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
+  '23514', null,
+  'Avatar musí být https adresa'
+);
 
 
 -- -----------------------------------------------------------------------------
