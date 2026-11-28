@@ -37,8 +37,9 @@ erDiagram
     enum visibility "private / public"
     enum status "in_progress / finished / abandoned"
     smallint planned_sets
-    bool golden_point
+    enum deuce_rule "advantage / golden_point / star_point"
     bool tiebreak
+    enum final_set "full_set / super_tiebreak"
     smallint first_server_team
     timestamptz started_at
     timestamptz ended_at

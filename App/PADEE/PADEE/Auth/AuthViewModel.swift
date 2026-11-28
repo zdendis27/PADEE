@@ -68,6 +68,10 @@ final class AuthViewModel {
     /// Zpracuje výsledek od Applu a přihlásí uživatele do Supabase.
     func handleAppleResult(_ result: Result<ASAuthorization, Error>) async {
         errorMessage = nil
+        // Nonce je jednorázový: vezmeme si ho a hned smažeme, ať pokus skončí
+        // jakkoli (úspěch, chyba, zrušení). Znovu použít nejde.
+        let nonce = currentNonce
+        currentNonce = nil
 
         let authorization: ASAuthorization
         switch result {
@@ -84,7 +88,7 @@ final class AuthViewModel {
             let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
             let tokenData = credential.identityToken,
             let idToken = String(data: tokenData, encoding: .utf8),
-            let nonce = currentNonce
+            let nonce
         else {
             errorMessage = "Apple nevrátil přihlašovací token. Zkus to znovu."
             return
@@ -98,18 +102,16 @@ final class AuthViewModel {
             )
 
             // Jméno pošle Apple jen při úplně prvním přihlášení, a ne v tokenu.
-            // Proto si ho hned uložíme do profilu.
+            // Proto si ho hned uložíme do profilu. Když se to nepovede, přihlášení
+            // tím neshodíme – jméno si hráč může doplnit později v profilu.
             if let fullName = credential.fullName {
                 let name = PersonNameComponentsFormatter.localizedString(from: fullName, style: .default)
-                if !name.isEmpty {
-                    try await saveDisplayName(name, userId: session.user.id)
-                }
+                try? await saveDisplayName(name, userId: session.user.id)
             }
             await loadProfile(userId: session.user.id)
         } catch {
             errorMessage = "Přihlášení do PADEE se nepovedlo: \(error.localizedDescription)"
         }
-        currentNonce = nil
     }
 
     // MARK: - Přihlášení kódem z e-mailu
@@ -125,8 +127,8 @@ final class AuthViewModel {
     /// Pokud účet s tímto e-mailem ještě neexistuje, Supabase ho založí.
     func sendEmailCode(to email: String) async {
         errorMessage = nil
-        let cleaned = email.trimmingCharacters(in: .whitespaces).lowercased()
-        guard cleaned.contains("@") else {
+        let cleaned = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard Self.looksLikeEmail(cleaned) else {
             errorMessage = "Zadej platný e-mail."
             return
         }
@@ -143,16 +145,28 @@ final class AuthViewModel {
     func verifyEmailCode(_ code: String) async {
         errorMessage = nil
         guard let email = emailWaitingForCode else { return }
+        // Kód je jen z číslic; mezery nebo pomlčky z kopírování zahodíme.
+        let digits = code.filter(\.isNumber)
+        guard digits.count >= 6 else {
+            errorMessage = "Kód má 6 číslic."
+            return
+        }
         do {
-            try await client.auth.verifyOTP(
-                email: email,
-                token: code.trimmingCharacters(in: .whitespaces),
-                type: .email
-            )
+            try await client.auth.verifyOTP(email: email, token: digits, type: .email)
             emailWaitingForCode = nil
         } catch {
             errorMessage = "Kód nesouhlasí nebo vypršel. Zkus to znovu."
         }
+    }
+
+    /// Hrubá kontrola tvaru e-mailu (něco@domena.cz). Skutečnou kontrolu udělá
+    /// až doručení kódu, tady jen chytáme překlepy.
+    static func looksLikeEmail(_ text: String) -> Bool {
+        let parts = text.split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, text.count <= 254 else { return false }
+        let domain = parts[1]
+        return domain.contains(".") && !domain.hasPrefix(".") && !domain.hasSuffix(".")
+            && !text.contains(where: \.isWhitespace)
     }
 
     /// Zpět na zadání e-mailu (např. při překlepu v adrese).
@@ -190,10 +204,13 @@ final class AuthViewModel {
         }
     }
 
+    /// Uloží jméno do profilu. Ořízne ho na 60 znaků, víc databáze nepustí.
     private func saveDisplayName(_ name: String, userId: UUID) async throws {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+        guard !trimmed.isEmpty else { return }
         try await client
             .from("profiles")
-            .update(["display_name": name])
+            .update(["display_name": trimmed])
             .eq("id", value: userId)
             .execute()
     }
