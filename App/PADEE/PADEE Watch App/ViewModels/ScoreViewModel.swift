@@ -11,6 +11,7 @@
 import Foundation
 import Observation
 import PadelEngine
+import PadelSync
 
 /// `@Observable` = SwiftUI samo pozná, které vlastnosti View čte,
 /// a při jejich změně obrazovku překreslí.
@@ -23,6 +24,11 @@ final class ScoreViewModel {
     private(set) var match: PadelMatch
     /// Kdy zápas začal.
     let startedAt: Date
+    /// Id zápasu (stejné bude i v Supabase).
+    let matchId: UUID
+    /// Čas každého odehraného bodu; při undo se poslední čas zahodí,
+    /// takže pole má vždy stejně prvků jako `match.points`.
+    private(set) var pointTimes: [Date] = []
 
     /// Závislosti označené `@ObservationIgnored` SwiftUI nesleduje,
     /// protože se během hry nemění a nic se podle nich nekreslí.
@@ -41,6 +47,7 @@ final class ScoreViewModel {
     ) {
         self.match = PadelMatch(rules: rules, firstServer: firstServer)
         self.startedAt = startedAt
+        self.matchId = UUID()
         self.store = store
         self.haptics = haptics
         persist()
@@ -54,6 +61,8 @@ final class ScoreViewModel {
     ) {
         self.match = saved.match
         self.startedAt = saved.startedAt
+        self.matchId = saved.id
+        self.pointTimes = saved.pointTimes
         self.store = store
         self.haptics = haptics
     }
@@ -64,6 +73,7 @@ final class ScoreViewModel {
     func scorePoint(for team: Team) {
         let before = match.state
         guard match.scorePoint(for: team) != nil else { return } // zápas už skončil
+        pointTimes.append(.now)
         playHaptic(before: before, after: match.state)
         persist()
     }
@@ -71,6 +81,7 @@ final class ScoreViewModel {
     /// Vrátí poslední bod (tlačítko se šipkou zpět).
     func undo() {
         guard match.undo() else { return }
+        if !pointTimes.isEmpty { pointTimes.removeLast() }
         haptics.play(.undo)
         persist()
     }
@@ -152,6 +163,13 @@ final class ScoreViewModel {
         return parts.joined(separator: "  ")
     }
 
+    // MARK: - Odeslání do iPhonu
+
+    /// Zápas zabalený pro odeslání do iPhonu (po ťuknutí na „Uložit“).
+    func completedMatch(endedAt: Date = .now) -> CompletedMatch {
+        CompletedMatch(id: matchId, match: match, startedAt: startedAt, endedAt: endedAt, pointTimes: pointTimes)
+    }
+
     // MARK: - Pomocné
 
     /// Tým, pro který by příští bod znamenal danou situaci.
@@ -174,7 +192,7 @@ final class ScoreViewModel {
 
     /// Uloží rozehraný zápas, aby přežil pád nebo ukončení aplikace.
     private func persist() {
-        store.saveCurrentMatch(SavedMatch(match: match, startedAt: startedAt))
+        store.saveCurrentMatch(SavedMatch(id: matchId, match: match, startedAt: startedAt, pointTimes: pointTimes))
     }
 }
 

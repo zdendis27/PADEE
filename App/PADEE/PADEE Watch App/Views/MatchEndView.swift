@@ -1,6 +1,7 @@
 // Obrazovka W4: konec zápasu. Ukáže výsledek a délku zápasu.
 //
-// - Dohraný zápas: „Uložit“, nebo „Vrátit bod“, když byl poslední bod zadaný omylem.
+// - Dohraný zápas: „Uložit“ (odešle ho do iPhonu), nebo „Vrátit bod“, když byl
+//   poslední bod zadaný omylem.
 // - Předčasně ukončený zápas: „Uložit jako nedohraný“, nebo „Zpět do hry“.
 // - „Zahodit“ zápas smaže (s potvrzením).
 
@@ -32,7 +33,7 @@ struct MatchEndView: View {
                 .padding(.vertical, 6)
 
                 Button {
-                    flow.finish()
+                    flow.save(score)
                 } label: {
                     Text(score.isFinished ? "Uložit" : "Uložit jako nedohraný")
                         .font(.padee(16, weight: .heavy))
@@ -57,7 +58,7 @@ struct MatchEndView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .confirmationDialog("Zahodit zápas?", isPresented: $confirmingDiscard) {
-            Button("Zahodit", role: .destructive) { flow.finish() }
+            Button("Zahodit", role: .destructive) { flow.discard() }
             Button("Zrušit", role: .cancel) {}
         }
     }

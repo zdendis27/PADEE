@@ -10,6 +10,10 @@ import SwiftUI
 struct ContentView: View {
     /// `@State` drží ViewModel naživu po celou dobu, co je ContentView na obrazovce.
     @State private var auth = AuthViewModel()
+    /// Služba z PADEEApp, předaná přes `.environment(...)`.
+    @Environment(MatchSyncService.self) private var matchSync
+    /// Je aplikace na popředí, na pozadí, nebo neaktivní?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -24,6 +28,13 @@ struct ContentView: View {
         }
         // Spustí se při zobrazení a běží, dokud View existuje.
         .task { await auth.observeAuthChanges() }
+        // Zápasy z hodinek nahrajeme po přihlášení a při každém návratu do aplikace.
+        .onChange(of: auth.state) { _, state in
+            if case .signedIn = state { Task { await matchSync.uploadPending() } }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await matchSync.uploadPending() } }
+        }
     }
 }
 
@@ -51,6 +62,8 @@ private struct SignedInView: View {
                 Text(message).font(.footnote).foregroundStyle(.red)
             }
 
+            WatchSyncStatusView()
+
             Button("Odhlásit se", role: .destructive) {
                 Task { await auth.signOut() }
             }
@@ -60,6 +73,36 @@ private struct SignedInView: View {
     }
 }
 
+/// Stav nahrávání zápasů z hodinek. Dočasně tady, než vznikne obrazovka historie zápasů.
+private struct WatchSyncStatusView: View {
+    @Environment(MatchSyncService.self) private var matchSync
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Label("Zápasy z hodinek", systemImage: "applewatch")
+                .font(.headline)
+            if matchSync.pendingCount > 0 {
+                Text("Čeká na nahrání: \(matchSync.pendingCount)")
+                Button("Nahrát teď") {
+                    Task { await matchSync.uploadPending() }
+                }
+            } else if let date = matchSync.lastUploadAt {
+                Text("Vše nahráno · \(date.formatted(date: .omitted, time: .shortened))")
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Žádný zápas nečeká na nahrání")
+                    .foregroundStyle(.secondary)
+            }
+            if let message = matchSync.errorMessage {
+                Text(message).font(.footnote).foregroundStyle(.red)
+            }
+        }
+        .font(.subheadline)
+        .padding(.top, 24)
+    }
+}
+
 #Preview {
     ContentView()
+        .environment(MatchSyncService())
 }
