@@ -20,6 +20,14 @@
 | `MatchState.swift` | Stav skóre a pravidla, jak se změní po jednom bodu |
 | `PadelMatch.swift` | Celý zápas: undo a seznam odehraných bodů |
 
+## PadelSync (druhá knihovna v balíčku)
+Dokončený zápas na cestě hodinky → iPhone → Supabase.
+
+| Soubor | Co obsahuje |
+|---|---|
+| `CompletedMatch.swift` | Zápas, který hodinky pošlou přes WatchConnectivity (id, `PadelMatch`, časy) |
+| `MatchUpload.swift` | Převod na JSON pro databázovou funkci `save_watch_match` (zápas, sety, body) |
+
 ## Použití
 ```swift
 var match = PadelMatch(rules: MatchRules(deuceRule: .goldenPoint), firstServer: .team1)

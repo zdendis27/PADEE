@@ -4,6 +4,7 @@
 // hra (W3) a konec (W4) se zobrazují samostatně přes celou obrazovku,
 // aby na kurtu nešlo omylem odejít gestem „zpět“.
 
+import Foundation
 import Observation
 import PadelEngine
 
@@ -21,10 +22,16 @@ final class MatchFlowViewModel {
 
     @ObservationIgnored private let store: MatchStore
     @ObservationIgnored private let haptics: HapticPlaying
+    @ObservationIgnored private let sender: MatchSending
 
-    init(store: MatchStore = MatchStore(), haptics: HapticPlaying = WatchHaptics()) {
+    init(
+        store: MatchStore = MatchStore(),
+        haptics: HapticPlaying = WatchHaptics(),
+        sender: MatchSending = WatchMatchSender.shared
+    ) {
         self.store = store
         self.haptics = haptics
+        self.sender = sender
         // Byl uložený rozehraný zápas? Pokračujeme v něm.
         if let saved = store.loadCurrentMatch(), !saved.match.isFinished {
             screen = .playing(ScoreViewModel(restoring: saved, store: store, haptics: haptics))
@@ -52,9 +59,16 @@ final class MatchFlowViewModel {
         screen = .playing(score)
     }
 
-    /// Ukončí zápas a vrátí se na start. Uložení do historie (iPhone, Supabase)
-    /// doplní úkol synchronizace; zatím se jen uvolní lokální „pojistka“.
-    func finish() {
+    /// „Uložit“: pošle zápas do iPhonu (a ten ho nahraje do Supabase)
+    /// a vrátí se na start. Nedohraný zápas se uloží jako nedohraný.
+    func save(_ score: ScoreViewModel, endedAt: Date = .now) {
+        sender.send(score.completedMatch(endedAt: endedAt))
+        store.clearCurrentMatch()
+        screen = .start
+    }
+
+    /// „Zahodit“: zápas se nikam neposílá, jen se smaže z hodinek.
+    func discard() {
         store.clearCurrentMatch()
         screen = .start
     }

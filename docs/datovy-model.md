@@ -98,6 +98,13 @@ erDiagram
 
 Nepřihlášený klient (`anon`) nesmí nic. Že to platí, ověřuje test [`supabase/tests/rls_zapasy_test.sql`](../supabase/tests/rls_zapasy_test.sql).
 
+## Zápas z hodinek do databáze (T10)
+
+1. Hodinky po „Uložit“ pošlou `CompletedMatch` do iPhonu přes `WCSession.transferUserInfo` (systémová fronta, doručí se i později).
+2. iPhone zápas uloží do fronty `MatchOutbox` (soubor v Application Support).
+3. Když je hráč přihlášený, iPhone zavolá `save_watch_match(p_match jsonb)` (migrace `20261208120000_ulozeni_zapasu_z_hodinek.sql`). Funkce v jedné transakci zapíše `matches`, `match_players` (zapisovatel v týmu 1), `sets` a `points`. Běží s právy uživatele, takže platí RLS. Zápas se stejným id podruhé nic nezmění.
+4. Po úspěchu se zápas z fronty smaže; při chybě zůstane a zkusí se znovu.
+
 ## Co přijde později
 
 - **T10** sync z hodinek: zápis zápasu, setů a bodů najednou (Edge Function nebo RPC).

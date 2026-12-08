@@ -4,17 +4,39 @@
 // po dalším spuštění se skóre obnoví. `PadelMatch` je `Codable` a ukládá
 // jen pravidla a seznam vítězů bodů, takže zápis je malý a vždy platný.
 //
-// Synchronizace s iPhonem a Supabase přijde v dalším úkolu; tady jde jen
-// o lokální „pojistku“.
+// Dokončený zápas odtud odchází do iPhonu (viz MatchSync.swift); tady jde
+// jen o lokální „pojistku“ během hry.
 
 import Foundation
 import PadelEngine
 
 /// Rozehraný zápas tak, jak se uloží na disk.
 struct SavedMatch: Codable, Equatable {
+    /// Id zápasu; stejné id dostane zápas i v Supabase.
+    var id: UUID
     var match: PadelMatch
     /// Kdy zápas začal (pro délku zápasu na konci).
     var startedAt: Date
+    /// Čas každého bodu, ve stejném pořadí jako `match.points`.
+    var pointTimes: [Date]
+
+    init(id: UUID = UUID(), match: PadelMatch, startedAt: Date, pointTimes: [Date] = []) {
+        self.id = id
+        self.match = match
+        self.startedAt = startedAt
+        self.pointTimes = pointTimes
+    }
+
+    /// Vlastní načtení kvůli zápasům uloženým starší verzí aplikace,
+    /// která ještě neukládala `id` a `pointTimes`. Místo chyby (a ztráty
+    /// rozehraného zápasu) jim doplníme výchozí hodnoty.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        match = try container.decode(PadelMatch.self, forKey: .match)
+        startedAt = try container.decode(Date.self, forKey: .startedAt)
+        pointTimes = try container.decodeIfPresent([Date].self, forKey: .pointTimes) ?? []
+    }
 }
 
 /// Jednoduché úložiště nad `UserDefaults`.
