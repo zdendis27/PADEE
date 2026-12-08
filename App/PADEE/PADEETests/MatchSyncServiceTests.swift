@@ -29,6 +29,11 @@ func makeOutbox() -> MatchOutbox {
     MatchOutbox(fileURL: URL.temporaryDirectory.appending(path: "outbox-\(UUID().uuidString).json"))
 }
 
+/// Oddělené UserDefaults pro každý test.
+func makeDefaults() -> UserDefaults {
+    UserDefaults(suiteName: "PADEETests.\(UUID().uuidString)")!
+}
+
 func makeMatch(points: [Team] = [.team1]) -> CompletedMatch {
     CompletedMatch(
         id: UUID(),
@@ -43,7 +48,7 @@ struct MatchSyncServiceTests {
     @Test func prijatyZapasSeNahrajeASmazeZFronty() async {
         let outbox = makeOutbox()
         let uploader = FakeUploader()
-        let sync = MatchSyncService(outbox: outbox, uploader: uploader)
+        let sync = MatchSyncService(outbox: outbox, uploader: uploader, defaults: makeDefaults())
         let match = makeMatch()
 
         outbox.add(match)
@@ -59,7 +64,7 @@ struct MatchSyncServiceTests {
         let outbox = makeOutbox()
         let uploader = FakeUploader()
         uploader.failing = true
-        let sync = MatchSyncService(outbox: outbox, uploader: uploader)
+        let sync = MatchSyncService(outbox: outbox, uploader: uploader, defaults: makeDefaults())
 
         outbox.add(makeMatch())
         await sync.uploadPending()
@@ -77,7 +82,7 @@ struct MatchSyncServiceTests {
         let outbox = makeOutbox()
         let uploader = FakeUploader()
         uploader.canUpload = false
-        let sync = MatchSyncService(outbox: outbox, uploader: uploader)
+        let sync = MatchSyncService(outbox: outbox, uploader: uploader, defaults: makeDefaults())
 
         outbox.add(makeMatch())
         await sync.uploadPending()
@@ -100,6 +105,19 @@ struct MatchSyncServiceTests {
         // Nová instance se stejným souborem = jako po novém spuštění aplikace.
         let reopened = MatchOutbox(fileURL: outbox.fileURL)
         #expect(reopened.load().count == 2)
-        #expect(MatchSyncService(outbox: reopened, uploader: FakeUploader()).pendingCount == 2)
+        #expect(MatchSyncService(outbox: reopened, uploader: FakeUploader(), defaults: makeDefaults()).pendingCount == 2)
+    }
+
+    @Test func casPoslednihoNahraniPrezijeRestart() async {
+        let defaults = makeDefaults()
+        let outbox = makeOutbox()
+        let sync = MatchSyncService(outbox: outbox, uploader: FakeUploader(), defaults: defaults)
+        outbox.add(makeMatch())
+        await sync.uploadPending()
+
+        // Nová instance = jako po novém spuštění aplikace.
+        let restarted = MatchSyncService(outbox: outbox, uploader: FakeUploader(), defaults: defaults)
+        #expect(restarted.lastUploadAt != nil)
+        #expect(restarted.lastUploadAt == sync.lastUploadAt)
     }
 }

@@ -4,8 +4,8 @@
 //
 //  Příjem dokončených zápasů z Apple Watch (WatchConnectivity).
 //
-//  Hodinky posílají zápas přes `transferUserInfo` (viz MatchSync.swift
-//  v hodinkové aplikaci). Systém ho doručí, i když aplikace na iPhonu
+//  Hodinky posílají zápas přes `sendMessage` (hned) a `transferUserInfo`
+//  (fronta jako záloha), viz MatchSync.swift v hodinkové aplikaci. Systém ho doručí, i když aplikace na iPhonu
 //  zrovna neběží: spustí ji na pozadí a zavolá delegáta níže. Proto se
 //  `WCSession` musí aktivovat hned při startu aplikace (v PADEEApp).
 //
@@ -37,8 +37,20 @@ final class PhoneMatchReceiver: NSObject, WCSessionDelegate {
     // Systém volá delegáta na vedlejším vlákně, proto `nonisolated`
     // a návrat na hlavní vlákno přes `Task { @MainActor in … }`.
 
+    /// Zápas z fronty `transferUserInfo` (doručí se i později).
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
-        guard let data = userInfo[CompletedMatch.userInfoKey] as? Data else { return }
+        handle(userInfo)
+    }
+
+    /// Zápas poslaný přímo přes `sendMessage` (jen když je iPhone dosažitelný).
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        handle(message)
+    }
+
+    /// Společné zpracování obou cest. Stejný zápas může přijít dvakrát
+    /// (jednou každou cestou); fronta i databáze ho poznají podle id.
+    nonisolated private func handle(_ payload: [String: Any]) {
+        guard let data = payload[CompletedMatch.userInfoKey] as? Data else { return }
         do {
             let match = try CompletedMatch.decoded(from: data)
             Task { @MainActor in self.onReceive(match) }

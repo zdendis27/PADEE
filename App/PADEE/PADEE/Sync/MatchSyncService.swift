@@ -30,21 +30,32 @@ final class MatchSyncService {
 
     /// Kolik zápasů čeká na nahrání.
     private(set) var pendingCount = 0
-    /// Kdy se naposledy povedlo nahrát zápas.
-    private(set) var lastUploadAt: Date?
+    /// Kdy se naposledy povedlo nahrát zápas. Pamatuje si to i po restartu
+    /// aplikace (UserDefaults), aby bylo vidět, že synchronizace proběhla.
+    private(set) var lastUploadAt: Date? {
+        didSet { defaults.set(lastUploadAt, forKey: Self.lastUploadKey) }
+    }
     /// Chyba posledního pokusu o nahrání (pro zobrazení v aplikaci).
     private(set) var errorMessage: String?
 
     @ObservationIgnored private let outbox: MatchOutbox
     @ObservationIgnored private let uploader: MatchUploading
+    @ObservationIgnored private let defaults: UserDefaults
+    private static let lastUploadKey = "padee.lastMatchUploadAt"
     @ObservationIgnored private var receiver: PhoneMatchReceiver?
     /// Běží právě nahrávání? Zabrání dvěma souběžným pokusům o stejný zápas.
     @ObservationIgnored private var isUploading = false
 
-    init(outbox: MatchOutbox = .standard(), uploader: MatchUploading = SupabaseMatchUploader()) {
+    init(
+        outbox: MatchOutbox = .standard(),
+        uploader: MatchUploading = SupabaseMatchUploader(),
+        defaults: UserDefaults = .standard
+    ) {
         self.outbox = outbox
         self.uploader = uploader
+        self.defaults = defaults
         pendingCount = outbox.load().count
+        lastUploadAt = defaults.object(forKey: Self.lastUploadKey) as? Date
     }
 
     /// Zapne příjem zápasů z hodinek. Volá se jednou při startu aplikace.
