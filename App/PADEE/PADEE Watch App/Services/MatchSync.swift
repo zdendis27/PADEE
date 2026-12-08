@@ -1,11 +1,14 @@
 // Odeslání dokončeného zápasu z hodinek do iPhonu (WatchConnectivity).
 //
-// Proč `transferUserInfo` a ne `sendMessage`:
-// - `sendMessage` funguje jen tehdy, když iPhone je právě dosažitelný
-//   (aplikace na telefonu běží a telefon je poblíž).
+// Posíláme dvěma cestami zároveň:
+// - `sendMessage` doručí zápas hned, ale jen když je iPhone právě dosažitelný
+//   (aplikace na telefonu běží a telefon je poblíž). Spolehlivě funguje
+//   i v páru simulátorů v Xcode.
 // - `transferUserInfo` zařadí data do fronty, kterou spravuje systém.
 //   Fronta přežije i ukončení aplikace a doručí se, jakmile to jde
 //   (třeba až hráč po zápase dojde ke stolku s telefonem).
+// Když dorazí obě kopie, nevadí to: iPhone i databáze poznají stejný zápas
+// podle id a podruhé ho neuloží.
 //
 // iPhone zápas přijme v `PhoneMatchReceiver` a nahraje ho do Supabase.
 
@@ -49,8 +52,16 @@ final class WatchMatchSender: NSObject, MatchSending, WCSessionDelegate {
 
     private func transfer(_ match: CompletedMatch) {
         do {
-            let data = try match.encoded()
-            WCSession.default.transferUserInfo([CompletedMatch.userInfoKey: data])
+            let payload: [String: Any] = [CompletedMatch.userInfoKey: try match.encoded()]
+            let session = WCSession.default
+            if session.isReachable {
+                // Rychlá cesta. Chybu jen zapíšeme do logu, záložní fronta níže zápas doručí.
+                session.sendMessage(payload, replyHandler: nil) { error in
+                    print("PADEE: přímé odeslání zápasu selhalo: \(error)")
+                }
+            }
+            // Záložní cesta vždy: fronta doručí zápas i později.
+            session.transferUserInfo(payload)
         } catch {
             // Zakódování `CompletedMatch` selhat nemá (jsou to jen čísla a data).
             // Kdyby přece, nechceme kvůli tomu shodit aplikaci na kurtu.

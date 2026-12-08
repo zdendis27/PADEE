@@ -87,7 +87,7 @@ private struct WatchSyncStatusView: View {
                     Task { await matchSync.uploadPending() }
                 }
             } else if let date = matchSync.lastUploadAt {
-                Text("Vše nahráno · \(date.formatted(date: .omitted, time: .shortened))")
+                Text("Vše nahráno · poslední \(date.formatted(date: .abbreviated, time: .shortened))")
                     .foregroundStyle(.secondary)
             } else {
                 Text("Žádný zápas nečeká na nahrání")
