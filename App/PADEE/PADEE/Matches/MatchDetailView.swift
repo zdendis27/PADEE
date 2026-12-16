@@ -31,7 +31,7 @@ struct MatchDetailView: View {
             }
             .padding(.bottom, 24)
         }
-        .background(PadeeTheme.background)
+        .jungleBackground(.detail)
         .ignoresSafeArea(edges: .top) // zelená hlavička až pod hodiny a Dynamic Island
         .toolbar {
             // Systémové sdílení (Zprávy, WhatsApp, …) s textem výsledku.
@@ -63,8 +63,25 @@ struct MatchDetailView: View {
         .padding(.top, 120)
         .padding(.bottom, 40)
         .frame(maxWidth: .infinity)
-        .background(PadeeTheme.green, in: UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40))
+        .background { headerBackground }
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40))
         .accessibilityElement(children: .combine)
+    }
+
+    /// Zelená plocha s tmavými palmovými listy a obrysem kurtu (jako P3).
+    private var headerBackground: some View {
+        ZStack {
+            PadeeTheme.green
+            LeavesLayer(leaves: [
+                LeafPlacement(kind: .palmDark, x: -0.08, y: 0.05, length: 230, angle: 140),
+                LeafPlacement(kind: .palmDark, x: 1.10, y: 0.78, length: 220, angle: -55, mirrored: true),
+            ])
+            CourtLines()
+                .stroke(PadeeTheme.background.opacity(0.2), lineWidth: 2)
+                .padding(.horizontal, 30)
+                .padding(.top, 40)
+                .padding(.bottom, -80) // kurt pokračuje pod okraj hlavičky
+        }
     }
 
     private var headerSubtitle: String {
@@ -76,20 +93,16 @@ struct MatchDetailView: View {
     // MARK: - Týmy
 
     private var teamsCard: some View {
-        HStack {
-            TeamView(title: teamTitle(me: true, players: match.partners(of: userId)), highlighted: true)
+        let partners = match.partners(of: userId).map(\.name)
+        let opponents = match.opponents(of: userId).map(\.name)
+        return HStack {
+            TeamView(names: ["Ty"] + partners, highlighted: true, alignment: .leading)
             Spacer()
             Text("vs.").font(.footnote).foregroundStyle(PadeeTheme.secondaryText)
             Spacer()
-            TeamView(title: teamTitle(me: false, players: match.opponents(of: userId)), highlighted: false)
+            TeamView(names: opponents.isEmpty ? ["Soupeři"] : opponents, highlighted: false, alignment: .trailing)
         }
         .padeeCard()
-    }
-
-    private func teamTitle(me: Bool, players: [MatchPlayer]) -> String {
-        let names = players.map(\.name)
-        if me { return (["Ty"] + names).joined(separator: " + ") }
-        return names.isEmpty ? "Soupeři" : names.joined(separator: " + ")
     }
 
     // MARK: - Sety
@@ -164,22 +177,45 @@ struct MatchDetailView: View {
     private var gamesLost: Int { match.sets.reduce(0) { $0 + $1.games(of: viewModel.myTeam == 1 ? 2 : 1) } }
 }
 
-/// Kolečko s iniciálou a jména týmu.
+/// Obrys padelového kurtu shora: vnější čára, síť a čáry podání.
+private struct CourtLines: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path(roundedRect: rect, cornerRadius: 6)
+        let serviceLineY = rect.minY + rect.height * 0.14
+        let netY = rect.minY + rect.height * 0.39
+        path.move(to: CGPoint(x: rect.minX, y: serviceLineY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: serviceLineY))
+        path.move(to: CGPoint(x: rect.minX, y: netY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: netY))
+        path.move(to: CGPoint(x: rect.midX, y: serviceLineY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        return path
+    }
+}
+
+/// Překrývající se kolečka s iniciálami hráčů a pod nimi jména týmu.
 private struct TeamView: View {
-    let title: String
+    let names: [String]
     let highlighted: Bool
+    let alignment: HorizontalAlignment
 
     var body: some View {
-        VStack(spacing: 6) {
-            Text(String(title.prefix(1)))
-                .font(.subheadline.bold())
-                .frame(width: 36, height: 36)
-                .background(highlighted ? PadeeTheme.green : PadeeTheme.chip, in: .circle)
-                .foregroundStyle(highlighted ? PadeeTheme.lime : PadeeTheme.green)
-            Text(title)
+        VStack(alignment: alignment, spacing: 6) {
+            HStack(spacing: -10) { // záporná mezera = kolečka se překrývají
+                ForEach(Array(names.enumerated()), id: \.offset) { _, name in
+                    Text(String(name.prefix(1)))
+                        .font(.subheadline.bold())
+                        .frame(width: 36, height: 36)
+                        .background(highlighted ? PadeeTheme.green : PadeeTheme.chip, in: .circle)
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                        .foregroundStyle(highlighted ? PadeeTheme.lime : PadeeTheme.green)
+                }
+            }
+            Text(names.joined(separator: " + "))
                 .font(.subheadline.weight(.semibold))
-                .multilineTextAlignment(.center)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(names.joined(separator: " a "))
     }
 }
 

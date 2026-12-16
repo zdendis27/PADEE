@@ -17,69 +17,103 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    identityCard
+                VStack(spacing: 14) {
+                    header
+                    idCard
+                    HStack(spacing: 10) {
+                        StatNumber(value: "\(stats.matchesPlayed)", label: "zápasů").padeeCard(padding: 14)
+                        StatNumber(value: stats.winRate.map(PadeeFormat.percent) ?? "–", label: "výher").padeeCard(padding: 14)
+                        StatNumber(value: streakText, label: "série").padeeCard(padding: 14)
+                    }
                     statsCard
-                    Button("Odhlásit se", role: .destructive) {
-                        Task { await auth.signOut() }
-                    }
-                    .padding(.top, 8)
-                    if let message = auth.errorMessage {
-                        Text(message).font(.footnote).foregroundStyle(.red)
-                    }
+                    signOutCard
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 24)
             }
-            .background(PadeeTheme.background)
-            .navigationTitle("Profil")
+            .jungleBackground(.profile)
             .refreshable { await history.load() }
+            // Profil nemá nadpis v liště, jméno je velké přímo v obsahu.
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
-    private var identityCard: some View {
-        VStack(spacing: 8) {
-            Text(String((profile?.displayName ?? "P").prefix(1)))
-                .font(.title.bold())
-                .frame(width: 72, height: 72)
+    /// Jméno z profilu; dokud ho hráč nevyplní, „Hráč“ (i pro iniciálu).
+    private var displayName: String {
+        guard let name = profile?.displayName, !name.isEmpty else { return "Hráč" }
+        return name
+    }
+
+    /// Velké kolečko s iniciálou, jméno a úroveň.
+    private var header: some View {
+        VStack(spacing: 6) {
+            Text(String(displayName.prefix(1)))
+                .font(.system(size: 34, weight: .bold))
+                .frame(width: 76, height: 76)
                 .background(PadeeTheme.green, in: .circle)
                 .foregroundStyle(PadeeTheme.lime)
-            Text(profile?.displayName ?? "Hráč")
-                .font(.title3.bold())
+            Text(displayName)
+                .font(.title2.bold())
             if let level = profile?.level {
-                Text(level.title).foregroundStyle(PadeeTheme.secondaryText)
-            }
-            if let padeeId = profile?.padeeId {
-                VStack(spacing: 2) {
-                    Text("Tvoje PADEE ID")
-                        .font(.caption)
-                        .foregroundStyle(PadeeTheme.secondaryText)
-                    Text(padeeId)
-                        .font(.system(.title, design: .monospaced).bold())
-                        .textSelection(.enabled) // dlouhým podržením jde zkopírovat
-                }
-                .padding(.top, 4)
+                Text(level.title)
+                    .font(.subheadline)
+                    .foregroundStyle(PadeeTheme.secondaryText)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padeeCard()
+        .padding(.top, 24)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Karta s PADEE ID a tlačítkem Sdílet (kamarád si podle ID přidá hráče).
+    @ViewBuilder
+    private var idCard: some View {
+        if let padeeId = profile?.padeeId {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("MOJE PADEE ID")
+                        .font(.caption2.weight(.semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(PadeeTheme.secondaryText)
+                    Text(padeeId)
+                        .font(.system(size: 30, weight: .heavy, design: .monospaced))
+                        .textSelection(.enabled) // dlouhým podržením jde zkopírovat
+                }
+                Spacer()
+                ShareLink(item: "Přidej si mě v PADEE, moje ID je \(padeeId).") {
+                    Text("Sdílet")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(PadeeTheme.green, in: .capsule)
+                        .foregroundStyle(.white)
+                }
+            }
+            .padeeCard()
+        }
     }
 
     private var statsCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Statistiky").font(.subheadline.weight(.semibold))
-            // Mřížka 3 × 2 čísel.
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 14) {
                 GridRow {
-                    StatNumber(value: "\(stats.matchesPlayed)", label: "zápasů")
                     StatNumber(value: "\(stats.wins):\(stats.losses)", label: "výhry:prohry")
-                    StatNumber(value: stats.winRate.map(PadeeFormat.percent) ?? "–", label: "úspěšnost")
-                }
-                GridRow {
                     StatNumber(value: "\(stats.setsWon):\(stats.setsLost)", label: "sety")
                     StatNumber(value: "\(stats.gamesWon):\(stats.gamesLost)", label: "gamy")
-                    StatNumber(value: streakText, label: "série")
                 }
+            }
+        }
+        .padeeCard()
+    }
+
+    private var signOutCard: some View {
+        VStack(spacing: 6) {
+            Button("Odhlásit se", role: .destructive) {
+                Task { await auth.signOut() }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let message = auth.errorMessage {
+                Text(message).font(.footnote).foregroundStyle(.red)
             }
         }
         .padeeCard()

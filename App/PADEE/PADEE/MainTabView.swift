@@ -50,6 +50,8 @@ private struct RankingsPlaceholderView: View {
                 systemImage: "trophy",
                 description: Text("Až si přidáš kamarády, uvidíš tady, kdo s kým vyhrává.")
             )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .jungleBackground(.matches)
             .navigationTitle("Žebříčky")
         }
     }

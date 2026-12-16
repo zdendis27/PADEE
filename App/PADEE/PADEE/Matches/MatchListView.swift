@@ -19,19 +19,18 @@ struct MatchListView: View {
                 VStack(spacing: 16) {
                     FormCard(stats: history.stats)
 
-                    Picker("Filtr", selection: $history.filter) {
-                        ForEach(MatchHistoryViewModel.Filter.allCases) { filter in
-                            Text(filter.rawValue).tag(filter)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    CapsulePicker(
+                        options: MatchHistoryViewModel.Filter.allCases,
+                        selection: $history.filter,
+                        title: \.rawValue
+                    )
 
                     content
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 24)
             }
-            .background(PadeeTheme.background)
+            .jungleBackground(.matches)
             .navigationTitle("Zápasy")
             // Stažením dolů se seznam obnoví.
             .refreshable { await history.load() }
@@ -93,11 +92,14 @@ struct FormCard: View {
                 Text("Forma, posledních \(PlayerStats.formLength)")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
-                if stats.streak >= 2 {
-                    // Čeština: 2–4 výhry, 5 a víc výher.
-                    Text("\(stats.streak) \(stats.streak < 5 ? "výhry" : "výher") v řadě!")
-                        .font(.subheadline.weight(.bold))
+                if let remark {
+                    // Tahy písma Caveat přečnívají rámeček textu a SwiftUI je ořízne.
+                    // Úzká mezera na konci (\u{2009}) jim dá místo.
+                    Text(remark + "\u{2009}")
+                        .font(.handwritten(21))
                         .foregroundStyle(PadeeTheme.green)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
             }
 
@@ -112,34 +114,48 @@ struct FormCard: View {
         }
         .padeeCard()
     }
+
+    /// Ručně psaná poznámka v rohu karty, podle posledních výsledků.
+    private var remark: String? {
+        guard let last = stats.form.last else { return nil }
+        if stats.streak >= 3 {
+            // Čeština: 3–4 výhry, 5 a víc výher.
+            return "\(stats.streak) \(stats.streak < 5 ? "výhry" : "výher") v řadě!"
+        }
+        if last.won, stats.form.count >= 2 { return "jde to nahoru!" }
+        return last.won ? "dobrý start!" : "příště to vyjde!"
+    }
 }
 
 /// Sloupce formy. Výška = podíl vyhraných gamů, barva = výhra / prohra,
-/// poslední zápas je limetkový.
+/// poslední zápas je limetkový. Každý sloupec má pevnou šířku (1/8 karty),
+/// takže i s jedním zápasem je jasné, že je to graf.
 struct FormBars: View {
     let form: [PlayerStats.FormEntry]
+    private let spacing: CGFloat = 8
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            if form.isEmpty {
-                Text("Po prvním dohraném zápase tu uvidíš svoji formu.")
-                    .font(.footnote)
-                    .foregroundStyle(PadeeTheme.secondaryText)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            ForEach(form) { entry in
-                // `GeometryReader` zjistí, kolik místa sloupec má na výšku.
-                GeometryReader { proxy in
-                    VStack {
-                        Spacer(minLength: 0)
+        if form.isEmpty {
+            Text("Po prvním dohraném zápase tu uvidíš svoji formu.")
+                .font(.footnote)
+                .foregroundStyle(PadeeTheme.secondaryText)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            // `GeometryReader` zjistí, kolik místa graf má.
+            GeometryReader { proxy in
+                let slots = CGFloat(PlayerStats.formLength)
+                let barWidth = (proxy.size.width - spacing * (slots - 1)) / slots
+                HStack(alignment: .bottom, spacing: spacing) {
+                    ForEach(form) { entry in
                         RoundedRectangle(cornerRadius: 8)
                             .fill(color(for: entry))
                             // Aspoň 25 %, ať je vidět i úplně prohraný zápas.
-                            .frame(height: proxy.size.height * max(0.25, entry.gameShare))
+                            .frame(width: barWidth,
+                                   height: proxy.size.height * max(0.25, entry.gameShare))
+                            .accessibilityLabel(entry.won ? "Výhra" : "Prohra")
                     }
                 }
-                .accessibilityElement()
-                .accessibilityLabel(entry.won ? "Výhra" : "Prohra")
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottomLeading)
             }
         }
     }

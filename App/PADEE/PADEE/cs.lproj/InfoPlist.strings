@@ -1,0 +1,3 @@
+/* Česká lokalizace aplikace. Díky ní systém ví, že PADEE umí česky,
+   a systémové prvky (např. tlačítko Sign in with Apple) ukáže česky. */
+"CFBundleDisplayName" = "PADEE";

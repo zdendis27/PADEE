@@ -6,6 +6,7 @@
 //  Všechno na jednom místě: když se design změní, upravuje se jen tento soubor.
 //
 
+import CoreText
 import SwiftUI
 
 enum PadeeTheme {
@@ -98,5 +99,30 @@ enum PadeeFormat {
     /// „58 %“.
     static func percent(_ value: Double) -> String {
         value.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
+}
+
+// MARK: - Ručně psané písmo (Caveat)
+
+extension Font {
+    /// Ručně psané písmo Caveat pro krátké poznámky („jde to nahoru!“),
+    /// jako ve wireframech. Licence SIL OFL je ve Fonts/Caveat-OFL.txt.
+    static func handwritten(_ size: CGFloat) -> Font {
+        .custom("Caveat", size: size).weight(.bold)
+    }
+}
+
+enum PadeeFonts {
+    /// Zaregistruje písma přibalená v aplikaci. Volá se jednou při startu.
+    ///
+    /// Obvykle se písma zapisují do Info.plist (UIAppFonts). Projekt ale
+    /// Info.plist generuje z nastavení, tak písmo registrujeme v kódu.
+    static func register() {
+        guard let url = Bundle.main.url(forResource: "Caveat", withExtension: "ttf") else {
+            assertionFailure("V aplikaci chybí Fonts/Caveat.ttf")
+            return
+        }
+        // `.process` = písmo platí jen pro tuto aplikaci, dokud běží.
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
     }
 }
