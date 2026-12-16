@@ -48,7 +48,7 @@ struct PlayerStatsTests {
     func totals() {
         let matches = [
             match([(6, 4), (6, 3)], winner: 1, daysAgo: 2),            // výhra 2:0
-            match([(3, 6), (6, 4), (4, 6)], winner: 1, myTeam: 2, daysAgo: 1), // jsem tým 2 → výhra 2:1
+            match([(3, 6), (6, 4), (4, 6)], winner: 2, myTeam: 2, daysAgo: 1), // jsem tým 2 → výhra 2:1
             match([(2, 6), (1, 6)], winner: 2, daysAgo: 0),            // prohra 0:2
         ]
         let stats = PlayerStats.compute(from: matches, userId: me)
