@@ -52,13 +52,18 @@ struct SignInView: View {
         ZStack(alignment: .top) {
             // Kreslená džungle (design/padee-dzungle-kresba.jpg, poměr 9:16).
             // iPhone je protáhlejší, takže `scaledToFill` musí něco z boků oříznout.
-            // Zarovnáním doprava (`.trailing`) ořízneme jen levou stranu: sklenka
-            // tam má z okraje přečnívat a míček vpravo zůstane celý.
+            // Neořezáváme rovnoměrně: 70 % ořezu jde zleva (sklenka tam má
+            // z okraje přečnívat) a 30 % zprava, ať je míček vpravo celý.
             GeometryReader { proxy in
+                let imageAspect: CGFloat = 1728.0 / 3072.0
+                let scaledWidth = max(proxy.size.width, proxy.size.height * imageAspect)
+                let overflow = scaledWidth - proxy.size.width
                 Image("StartJungle")
                     .resizable()
                     .scaledToFill()
-                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .trailing)
+                    .frame(width: scaledWidth, height: proxy.size.height)
+                    .offset(x: -overflow * 0.7)
+                    .frame(width: proxy.size.width, alignment: .leading)
                     .clipped()
             }
             .accessibilityElement()
