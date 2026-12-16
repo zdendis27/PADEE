@@ -1,0 +1,215 @@
+//
+//  MatchListView.swift
+//  PADEE
+//
+//  P2 Zápasy: nahoře karta s formou a čísly, pod ní přepínač a seznam zápasů.
+//
+
+import SwiftUI
+
+struct MatchListView: View {
+    let history: MatchHistoryViewModel
+
+    var body: some View {
+        // `@Bindable` umožní napojit přepínač (Picker) přímo na `history.filter`.
+        @Bindable var history = history
+
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    FormCard(stats: history.stats)
+
+                    Picker("Filtr", selection: $history.filter) {
+                        ForEach(MatchHistoryViewModel.Filter.allCases) { filter in
+                            Text(filter.rawValue).tag(filter)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    content
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 24)
+            }
+            .background(PadeeTheme.background)
+            .navigationTitle("Zápasy")
+            // Stažením dolů se seznam obnoví.
+            .refreshable { await history.load() }
+            // Kliknutí na řádek otevře detail. `MatchRecord` je hodnota,
+            // podle které NavigationStack pozná, co zobrazit.
+            .navigationDestination(for: MatchRecord.self) { match in
+                if let userId = history.userId {
+                    MatchDetailView(viewModel: MatchDetailViewModel(match: match, userId: userId))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch history.state {
+        case .idle, .loading:
+            ProgressView().padding(.top, 40)
+        case .failed(let message) where history.matches.isEmpty:
+            ContentUnavailableView {
+                Label("Nepovedlo se", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Zkusit znovu") { Task { await history.load() } }
+            }
+        default:
+            if history.filteredMatches.isEmpty {
+                ContentUnavailableView(
+                    "Zatím žádné zápasy",
+                    systemImage: "applewatch",
+                    description: Text("Zapiš zápas na hodinkách a po skončení se objeví tady.")
+                )
+            } else if let userId = history.userId {
+                LazyVStack(spacing: 0) {
+                    ForEach(history.filteredMatches) { match in
+                        NavigationLink(value: match) {
+                            MatchRow(match: match, userId: userId)
+                        }
+                        .buttonStyle(.plain)
+                        if match.id != history.filteredMatches.last?.id {
+                            Divider().overlay(PadeeTheme.separator)
+                        }
+                    }
+                }
+                .padeeCard(padding: 0)
+            }
+        }
+    }
+}
+
+/// Karta „Forma, posledních 8“: sloupce zápasů a tři čísla pod nimi.
+struct FormCard: View {
+    let stats: PlayerStats
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Forma, posledních \(PlayerStats.formLength)")
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+                if stats.streak >= 2 {
+                    // Čeština: 2–4 výhry, 5 a víc výher.
+                    Text("\(stats.streak) \(stats.streak < 5 ? "výhry" : "výher") v řadě!")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(PadeeTheme.green)
+                }
+            }
+
+            FormBars(form: stats.form)
+                .frame(height: 84)
+
+            HStack {
+                StatNumber(value: "\(stats.matchesPlayed)", label: "zápasů")
+                StatNumber(value: stats.winRate.map(PadeeFormat.percent) ?? "–", label: "výher")
+                StatNumber(value: "\(stats.setsWon):\(stats.setsLost)", label: "sety")
+            }
+        }
+        .padeeCard()
+    }
+}
+
+/// Sloupce formy. Výška = podíl vyhraných gamů, barva = výhra / prohra,
+/// poslední zápas je limetkový.
+struct FormBars: View {
+    let form: [PlayerStats.FormEntry]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            if form.isEmpty {
+                Text("Po prvním dohraném zápase tu uvidíš svoji formu.")
+                    .font(.footnote)
+                    .foregroundStyle(PadeeTheme.secondaryText)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            ForEach(form) { entry in
+                // `GeometryReader` zjistí, kolik místa sloupec má na výšku.
+                GeometryReader { proxy in
+                    VStack {
+                        Spacer(minLength: 0)
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(color(for: entry))
+                            // Aspoň 25 %, ať je vidět i úplně prohraný zápas.
+                            .frame(height: proxy.size.height * max(0.25, entry.gameShare))
+                    }
+                }
+                .accessibilityElement()
+                .accessibilityLabel(entry.won ? "Výhra" : "Prohra")
+            }
+        }
+    }
+
+    private func color(for entry: PlayerStats.FormEntry) -> Color {
+        if entry.id == form.last?.id { return PadeeTheme.lime }
+        return entry.won ? PadeeTheme.green : PadeeTheme.loss
+    }
+}
+
+/// Velké číslo s popiskem pod ním.
+struct StatNumber: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(.title2.bold())
+            Text(label).font(.caption).foregroundStyle(PadeeTheme.secondaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Jeden řádek seznamu: tečka výhra/prohra, skóre, týmy a den.
+struct MatchRow: View {
+    let match: MatchRecord
+    let userId: UUID
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle()
+                .fill(match.didWin(userId) == true ? PadeeTheme.green : PadeeTheme.loss)
+                .frame(width: 10, height: 10)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(match.scoreline(for: userId))
+                    .font(.padeeScore(20))
+                Text("\(match.teamsLine(for: userId)) · \(PadeeFormat.shortDay(match.startedAt))")
+                    .font(.footnote)
+                    .foregroundStyle(PadeeTheme.secondaryText)
+                    .lineLimit(1)
+            }
+
+            Spacer()
+
+            if match.status != .finished {
+                Text("Nedohraný")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(PadeeTheme.secondaryText)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(PadeeTheme.chip, in: .capsule)
+            } else {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .contentShape(.rect) // celý řádek je klikací, i prázdné místo
+    }
+}
+
+#Preview {
+    MatchListView(history: {
+        let vm = MatchHistoryViewModel(repository: PreviewMatchRepository())
+        Task { await vm.load() }
+        return vm
+    }())
+}
