@@ -19,6 +19,10 @@ struct PADEEApp: App {
     private let matchSync: MatchSyncService
 
     init() {
+        // Ručně psané písmo z wireframů (Caveat) musí být k dispozici dřív,
+        // než se vykreslí první obrazovka.
+        PadeeFonts.register()
+
         // Příjem z hodinek zapínáme hned při startu: když hodinky pošlou zápas
         // a aplikace neběží, systém ji spustí na pozadí a zápas doručí.
         let sync = MatchSyncService()

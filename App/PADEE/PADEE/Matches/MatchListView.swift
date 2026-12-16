@@ -19,19 +19,18 @@ struct MatchListView: View {
                 VStack(spacing: 16) {
                     FormCard(stats: history.stats)
 
-                    Picker("Filtr", selection: $history.filter) {
-                        ForEach(MatchHistoryViewModel.Filter.allCases) { filter in
-                            Text(filter.rawValue).tag(filter)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    CapsulePicker(
+                        options: MatchHistoryViewModel.Filter.allCases,
+                        selection: $history.filter,
+                        title: \.rawValue
+                    )
 
                     content
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 24)
             }
-            .background(PadeeTheme.background)
+            .jungleBackground(.matches)
             .navigationTitle("Zápasy")
             // Stažením dolů se seznam obnoví.
             .refreshable { await history.load() }
@@ -93,10 +92,9 @@ struct FormCard: View {
                 Text("Forma, posledních \(PlayerStats.formLength)")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
-                if stats.streak >= 2 {
-                    // Čeština: 2–4 výhry, 5 a víc výher.
-                    Text("\(stats.streak) \(stats.streak < 5 ? "výhry" : "výher") v řadě!")
-                        .font(.subheadline.weight(.bold))
+                if let remark {
+                    Text(remark)
+                        .font(.handwritten(22))
                         .foregroundStyle(PadeeTheme.green)
                 }
             }
@@ -111,6 +109,17 @@ struct FormCard: View {
             }
         }
         .padeeCard()
+    }
+
+    /// Ručně psaná poznámka v rohu karty, podle posledních výsledků.
+    private var remark: String? {
+        guard let last = stats.form.last else { return nil }
+        if stats.streak >= 3 {
+            // Čeština: 3–4 výhry, 5 a víc výher.
+            return "\(stats.streak) \(stats.streak < 5 ? "výhry" : "výher") v řadě!"
+        }
+        if last.won, stats.form.count >= 2 { return "jde to nahoru!" }
+        return last.won ? "dobrý start!" : "příště to vyjde!"
     }
 }
 
