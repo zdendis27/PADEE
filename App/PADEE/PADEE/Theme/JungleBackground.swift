@@ -103,24 +103,30 @@ private struct LeafView: View {
 }
 
 extension View {
-    /// Krémové pozadí s listím za obsahem a jemným stínem listí přes obsah.
+    /// Krémové pozadí s listím a jemným stínem listí. Obojí leží za obsahem,
+    /// takže bílé karty zůstanou čisté a listí vykukuje jen mezi nimi a od okrajů.
     func jungleBackground(_ layout: JungleLayout) -> some View {
-        self
-            .background {
-                ZStack {
-                    PadeeTheme.background
-                    LeavesLayer(leaves: layout.leaves)
-                }
-                .ignoresSafeArea()
-            }
-            .overlay {
-                // Stín: tmavá silueta, rozmazaná a skoro průhledná. Režim
-                // `multiply` ztmaví jen to, co je pod ní, jako skutečný stín.
+        background {
+            ZStack {
+                PadeeTheme.background
+                // Stín: tmavá silueta palmy, rozmazaná a skoro průhledná.
+                // Režim `multiply` ztmaví jen krémové pozadí pod ní, jako skutečný stín.
                 LeavesLayer(leaves: [layout.shadow])
                     .blur(radius: 6)
                     .opacity(0.13)
                     .blendMode(.multiply)
-                    .ignoresSafeArea()
+                LeavesLayer(leaves: layout.leaves)
+                    // Dole listí plynule mizí, aby neprosvítalo skleněným tab barem
+                    // (zelená za ním vypadala jako vybraná záložka).
+                    .mask {
+                        VStack(spacing: 0) {
+                            Color.black
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 140)
+                        }
+                    }
             }
+            .ignoresSafeArea()
+        }
     }
 }

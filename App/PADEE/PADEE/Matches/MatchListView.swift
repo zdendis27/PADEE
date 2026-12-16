@@ -94,8 +94,12 @@ struct FormCard: View {
                 Spacer()
                 if let remark {
                     Text(remark)
-                        .font(.handwritten(22))
+                        .font(.handwritten(21))
                         .foregroundStyle(PadeeTheme.green)
+                        .lineLimit(1)
+                        .fixedSize()
+                        // Ručně psané písmo přečnívá doprava, dáme mu kousek místa.
+                        .padding(.trailing, 4)
                 }
             }
 
@@ -124,31 +128,34 @@ struct FormCard: View {
 }
 
 /// Sloupce formy. Výška = podíl vyhraných gamů, barva = výhra / prohra,
-/// poslední zápas je limetkový.
+/// poslední zápas je limetkový. Každý sloupec má pevnou šířku (1/8 karty),
+/// takže i s jedním zápasem je jasné, že je to graf.
 struct FormBars: View {
     let form: [PlayerStats.FormEntry]
+    private let spacing: CGFloat = 8
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            if form.isEmpty {
-                Text("Po prvním dohraném zápase tu uvidíš svoji formu.")
-                    .font(.footnote)
-                    .foregroundStyle(PadeeTheme.secondaryText)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            ForEach(form) { entry in
-                // `GeometryReader` zjistí, kolik místa sloupec má na výšku.
-                GeometryReader { proxy in
-                    VStack {
-                        Spacer(minLength: 0)
+        if form.isEmpty {
+            Text("Po prvním dohraném zápase tu uvidíš svoji formu.")
+                .font(.footnote)
+                .foregroundStyle(PadeeTheme.secondaryText)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            // `GeometryReader` zjistí, kolik místa graf má.
+            GeometryReader { proxy in
+                let slots = CGFloat(PlayerStats.formLength)
+                let barWidth = (proxy.size.width - spacing * (slots - 1)) / slots
+                HStack(alignment: .bottom, spacing: spacing) {
+                    ForEach(form) { entry in
                         RoundedRectangle(cornerRadius: 8)
                             .fill(color(for: entry))
                             // Aspoň 25 %, ať je vidět i úplně prohraný zápas.
-                            .frame(height: proxy.size.height * max(0.25, entry.gameShare))
+                            .frame(width: barWidth,
+                                   height: proxy.size.height * max(0.25, entry.gameShare))
+                            .accessibilityLabel(entry.won ? "Výhra" : "Prohra")
                     }
                 }
-                .accessibilityElement()
-                .accessibilityLabel(entry.won ? "Výhra" : "Prohra")
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottomLeading)
             }
         }
     }

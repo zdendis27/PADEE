@@ -38,15 +38,21 @@ struct ProfileView: View {
         }
     }
 
+    /// Jméno z profilu; dokud ho hráč nevyplní, „Hráč“ (i pro iniciálu).
+    private var displayName: String {
+        guard let name = profile?.displayName, !name.isEmpty else { return "Hráč" }
+        return name
+    }
+
     /// Velké kolečko s iniciálou, jméno a úroveň.
     private var header: some View {
         VStack(spacing: 6) {
-            Text(String((profile?.displayName ?? "P").prefix(1)))
+            Text(String(displayName.prefix(1)))
                 .font(.system(size: 34, weight: .bold))
                 .frame(width: 76, height: 76)
                 .background(PadeeTheme.green, in: .circle)
                 .foregroundStyle(PadeeTheme.lime)
-            Text(profile?.displayName ?? "Hráč")
+            Text(displayName)
                 .font(.title2.bold())
             if let level = profile?.level {
                 Text(level.title)

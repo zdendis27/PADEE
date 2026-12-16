@@ -199,9 +199,12 @@ nonisolated extension MatchRecord {
         return "\(us) vs. \(them)"
     }
 
-    /// Délka zápasu, pokud známe konec.
+    /// Délka zápasu, pokud známe konec a dává smysl.
+    /// Nad 5 hodin jde skoro jistě o chybu v datech (zápas ukončený až
+    /// při pozdější synchronizaci), tak délku raději neukazujeme.
     var duration: TimeInterval? {
         guard let endedAt else { return nil }
-        return endedAt.timeIntervalSince(startedAt)
+        let seconds = endedAt.timeIntervalSince(startedAt)
+        return (0...5 * 3600).contains(seconds) ? seconds : nil
     }
 }
