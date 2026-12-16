@@ -93,13 +93,13 @@ struct FormCard: View {
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 if let remark {
-                    Text(remark)
+                    // Tahy písma Caveat přečnívají rámeček textu a SwiftUI je ořízne.
+                    // Úzká mezera na konci (\u{2009}) jim dá místo.
+                    Text(remark + "\u{2009}")
                         .font(.handwritten(21))
                         .foregroundStyle(PadeeTheme.green)
                         .lineLimit(1)
                         .fixedSize()
-                        // Ručně psané písmo přečnívá doprava, dáme mu kousek místa.
-                        .padding(.trailing, 4)
                 }
             }
 

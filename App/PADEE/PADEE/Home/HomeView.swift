@@ -53,7 +53,8 @@ struct HomeView: View {
         HStack(spacing: 14) {
             MascotBall(size: 50)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Ahoj, \(profile?.displayName ?? "hráči")!")
+                // Úzká mezera na konci: tahy písma Caveat přečnívají rámeček textu.
+                Text("Ahoj, \(profile?.displayName ?? "hráči")!\u{2009}")
                     .font(.handwritten(26))
                     .foregroundStyle(PadeeTheme.lime)
                 Text(weekSummary)
