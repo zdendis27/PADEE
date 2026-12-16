@@ -50,12 +50,19 @@ struct SignInView: View {
 
     private var background: some View {
         ZStack(alignment: .top) {
-            // Kreslená džungle (design/padee-dzungle-kresba.jpg). `scaledToFill`
-            // vyplní celou obrazovku a přečnívající kraje ořízne.
-            Image("StartJungle")
-                .resizable()
-                .scaledToFill()
-                .accessibilityLabel("Kreslené logo PADEE, martini s padelovým míčkem, na kameni v džungli")
+            // Kreslená džungle (design/padee-dzungle-kresba.jpg, poměr 9:16).
+            // iPhone je protáhlejší, takže `scaledToFill` musí něco z boků oříznout.
+            // Zarovnáním doprava (`.trailing`) ořízneme jen levou stranu: sklenka
+            // tam má z okraje přečnívat a míček vpravo zůstane celý.
+            GeometryReader { proxy in
+                Image("StartJungle")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .trailing)
+                    .clipped()
+            }
+            .accessibilityElement()
+            .accessibilityLabel("Kreslené logo PADEE, martini s padelovým míčkem, na kameni v džungli")
 
             // Tmavý přechod nahoře, ať je bílý nápis dobře čitelný.
             LinearGradient(
