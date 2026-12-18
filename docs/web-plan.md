@@ -2,7 +2,7 @@
 
 Cíl: jednoduchý web **padee.app**, který slouží hlavně jako proklik ze sociálních sítí (odkaz v bio na Instagramu, TikToku…) do App Store. Žádná navigace, žádné přihlašování, nic interaktivního kromě odkazů. Celý v náladě aplikace: kreslená džungle, palmy a listí, hlavní zelená `#0E3B2C`, logo Martini.
 
-Návrh vzhledu: design blok „PADEE web“ (Claude Design), odkaz je v PR.
+Návrh vzhledu: design blok [PADEE web](https://claude.ai/artifact/HVzd2izLg5Fx36ofRgUDBt) (Claude Design): úvod na telefonu a počítači, FAQ, Podmínky, Credits a náhled odkazu pro sítě (og:image).
 
 ## 1. Co na webu bude
 
