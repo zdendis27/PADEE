@@ -3,7 +3,7 @@
 //  PADEE
 //
 //  P0 Vítej: kreslená džungle s logem na kameni přes celou obrazovku,
-//  nahoře velký nápis PADEE a dole skleněný panel (Liquid Glass) s přihlášením.
+//  nahoře velký nápis padee (wordmark) a dole skleněný panel (Liquid Glass) s přihlášením.
 //  Hlavní cesta je Sign in with Apple; přihlášení kódem z e-mailu je náhradní,
 //  dokud není aktivní placený Apple Developer Program.
 //
@@ -25,10 +25,19 @@ struct SignInView: View {
 
     var body: some View {
         VStack {
-            Text("PADEE")
-                .font(.system(size: 76, weight: .heavy))
-                .tracking(-2)
+            // Wordmark „padee“ jako vektorový obrázek z Assets (Wordmark.imageset).
+            // Je to jedna křivka (ne text), takže vypadá všude stejně bez ohledu
+            // na font. V Assets má „template“ = SwiftUI ho přebarví podle
+            // `.foregroundStyle`. `.resizable()` + `.scaledToFit()` zachová poměr
+            // stran. Výška rámu zahrnuje i nožičku „p“ pod účaří, takže malá
+            // písmena (x-výška) zaberou jen asi 59 % výšky. Při 92 bodech mají
+            // ~54 bodů, tedy zhruba jako verzálky dřívějšího textu 76 bodů.
+            Image("Wordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(height: 92)
                 .foregroundStyle(.white)
+                .accessibilityLabel("padee")
                 .shadow(color: .black.opacity(0.5), radius: 12, y: 2)
                 .padding(.top, 30)
                 .accessibilityAddTraits(.isHeader)
@@ -67,7 +76,7 @@ struct SignInView: View {
                     .clipped()
             }
             .accessibilityElement()
-            .accessibilityLabel("Kreslené logo PADEE, martini s padelovým míčkem, na kameni v džungli")
+            .accessibilityLabel("Kreslené logo padee, martini s padelovým míčkem, na kameni v džungli")
 
             // Tmavý přechod nahoře, ať je bílý nápis dobře čitelný.
             LinearGradient(

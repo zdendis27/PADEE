@@ -3,7 +3,7 @@
 Pokyny pro Claude při práci v repozitáři PADEE.
 
 ## O projektu
-PADEE je padelová aplikace pro iOS + watchOS (Score / Smart / Social). Kontext je v [README.md](README.md), plán v [docs/harmonogram.md](docs/harmonogram.md).
+padee je padelová aplikace pro iOS + watchOS (Score / Smart / Social). Kontext je v [README.md](README.md), plán v [docs/harmonogram.md](docs/harmonogram.md).
 
 Autor začíná se Swiftem od nuly, takže kód vysvětluj a komentuj tak, aby se z něj dalo učit.
 

@@ -46,9 +46,17 @@ struct StartView: View {
             .padding(.horizontal, 4)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Text("PADEE")
-                        .font(.padee(15, weight: .bold))
+                    // Wordmark „padee“ z Assets (vektor, režim „template“),
+                    // takže ho `.foregroundStyle` obarví limetkovou. Výška rámu
+                    // zahrnuje i nožičku „p“, takže malá písmena mají jen ~59 %
+                    // výšky. Při 18 bodech vyjdou ~10,5 bodu, zhruba jako
+                    // verzálky dřívějšího textu velikosti 15 bodů.
+                    Image("Wordmark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 18)
                         .foregroundStyle(PadeeTheme.lime)
+                        .accessibilityLabel("padee")
                 }
             }
         }
