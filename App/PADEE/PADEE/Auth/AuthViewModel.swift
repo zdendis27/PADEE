@@ -110,7 +110,7 @@ final class AuthViewModel {
             }
             await loadProfile(userId: session.user.id)
         } catch {
-            errorMessage = "Přihlášení do PADEE se nepovedlo: \(error.localizedDescription)"
+            errorMessage = "Přihlášení do padee se nepovedlo: \(error.localizedDescription)"
         }
     }
 

@@ -1,4 +1,4 @@
-# Backend PADEE: návod krok za krokem (T3)
+# Backend padee: návod krok za krokem (T3)
 
 Tohle musíš udělat ty, protože kroky potřebují tvoje účty (Supabase, Apple Developer). Kód a SQL jsou už v repozitáři. Celé to zabere asi 30–45 minut.
 
@@ -55,9 +55,9 @@ V dashboardu **SQL Editor → New query**, vlož celý obsah `supabase/migration
 Sign in with Apple funguje jen s placeným **Apple Developer Programem** (99 USD/rok). S bezplatným „Personal Team“ se capability v Xcode vůbec nenabídne. Do té doby se dá přihlásit 6místným kódem z e-mailu:
 
 1. Dashboard → **Authentication → Sign In / Providers → Email**: musí být zapnuté (výchozí stav).
-2. Supabase dovolí upravit šablonu jen s **vlastním SMTP**. Nejjednodušší je Gmail: na [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) vytvoř heslo aplikace (vyžaduje dvoufázové ověření). V dashboardu otevři **Authentication → Emails → SMTP Settings**, zapni **Enable custom SMTP** a vyplň: Host `smtp.gmail.com`, Port `465`, Username a Sender email = tvůj Gmail, Password = heslo aplikace bez mezer, Sender name `PADEE`. Pak **Save**.
+2. Supabase dovolí upravit šablonu jen s **vlastním SMTP**. Nejjednodušší je Gmail: na [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) vytvoř heslo aplikace (vyžaduje dvoufázové ověření). V dashboardu otevři **Authentication → Emails → SMTP Settings**, zapni **Enable custom SMTP** a vyplň: Host `smtp.gmail.com`, Port `465`, Username a Sender email = tvůj Gmail, Password = heslo aplikace bez mezer, Sender name `padee`. Pak **Save**.
 3. Dashboard → **Authentication → Emails → Templates → Magic Link** (totéž i u **Confirm signup**, tu dostane nový uživatel při prvním přihlášení). Do textu e-mailu přidej řádek
-   `Tvůj kód do PADEE: {{ .Token }}` a dej **Save**. Bez toho by e-mail obsahoval jen odkaz a žádný kód.
+   `Tvůj kód do padee: {{ .Token }}` a dej **Save**. Bez toho by e-mail obsahoval jen odkaz a žádný kód.
 4. V aplikaci zadej e-mail → **Poslat kód na e-mail** → opiš kód.
 
 > Gmail pošle až 500 e-mailů denně, na vývoj i betu to stačí.
@@ -97,8 +97,8 @@ Xcode tím sám vytvoří soubor `PADEE.entitlements` a zapne Sign in with Apple
 
 1. Nahoře vyber schéma **PADEE** a svůj **iPhone** (Sign in with Apple spolehlivě funguje na skutečném zařízení; v simulátoru musíš být přihlášený k Apple ID v Nastavení).
 2. **⌘R**. Objeví se obrazovka s tlačítkem **Přihlásit se přes Apple**.
-3. Po přihlášení uvidíš „Ahoj, …“ a své **PADEE ID**.
-4. V dashboardu **Authentication → Users** je tvůj účet a v **Table Editor → profiles** řádek se stejným PADEE ID.
+3. Po přihlášení uvidíš „Ahoj, …“ a své **padee ID**.
+4. V dashboardu **Authentication → Users** je tvůj účet a v **Table Editor → profiles** řádek se stejným padee ID.
 
 ## Test RLS (cizí zápasy nejdou přečíst)
 

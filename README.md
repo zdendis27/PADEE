@@ -1,8 +1,8 @@
-# PADEE 🎾
+# padee 🎾
 
 > **„Strava potkává Playtomic s integrovaným AI trenérem."**
 
-PADEE je mobilní aplikace pro **iPhone a Apple Watch** pro amatérské i pokročilé hráče padelu. Body se zadávají přímo na kurtu z hodinek jedním klepnutím, AI z průběhu zápasu udělá rozbor a aplikace sama vede Head-to-Head bilance a klubové žebříčky. Místo WhatsApp skupin a Excelu.
+padee je mobilní aplikace pro **iPhone a Apple Watch** pro amatérské i pokročilé hráče padelu. Body se zadávají přímo na kurtu z hodinek jedním klepnutím, AI z průběhu zápasu udělá rozbor a aplikace sama vede Head-to-Head bilance a klubové žebříčky. Místo WhatsApp skupin a Excelu.
 
 Školní technický projekt 2026 · autor: Zdeněk Vacek
 
@@ -24,7 +24,7 @@ PADEE je mobilní aplikace pro **iPhone a Apple Watch** pro amatérské i pokro�
 - **Backend:** Supabase (PostgreSQL, Sign in with Apple, RLS, Realtime, Edge Functions)
 - **AI:** LLM API (Claude / OpenAI) volané přes Supabase Edge Function
 - **Grafy:** Swift Charts
-- **Monetizace:** Freemium (Basic zdarma, PADEE Pro předplatné přes StoreKit 2)
+- **Monetizace:** Freemium (Basic zdarma, padee Pro předplatné přes StoreKit 2)
 
 ## Struktura repozitáře
 

@@ -70,7 +70,9 @@ struct ProfileView: View {
         if let padeeId = profile?.padeeId {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("MOJE PADEE ID")
+                    // Značka se píše vždy malými písmeny („padee“), proto tu
+                    // není celý popisek verzálkami jako dřív.
+                    Text("Moje padee ID")
                         .font(.caption2.weight(.semibold))
                         .tracking(0.5)
                         .foregroundStyle(PadeeTheme.secondaryText)
@@ -79,7 +81,7 @@ struct ProfileView: View {
                         .textSelection(.enabled) // dlouhým podržením jde zkopírovat
                 }
                 Spacer()
-                ShareLink(item: "Přidej si mě v PADEE, moje ID je \(padeeId).") {
+                ShareLink(item: "Přidej si mě v padee, moje ID je \(padeeId).") {
                     Text("Sdílet")
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 16)

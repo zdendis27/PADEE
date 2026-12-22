@@ -43,7 +43,7 @@ final class MatchDetailViewModel {
 
     /// Text ke sdílení (tlačítko Sdílet).
     var shareText: String {
-        "\(resultTitle) \(match.scoreline(for: userId)) · \(match.teamsLine(for: userId)) · zapsáno v PADEE"
+        "\(resultTitle) \(match.scoreline(for: userId)) · \(match.teamsLine(for: userId)) · zapsáno v padee"
     }
 
     func loadPoints() async {
