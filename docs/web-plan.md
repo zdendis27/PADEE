@@ -38,7 +38,7 @@ Mezi stránkami se chodí jen odkazy v patičce a odkazem „← zpět“ na pod
 ## 4. Technika
 
 - Čisté **HTML + CSS** ve složce `web/` v tomto repozitáři. Žádný framework, žádný build krok.
-- Hosting **GitHub Pages** přes GitHub Actions (workflow nasadí jen složku `web/`). Repo je soukromé → Pages potřebují GitHub Pro, který je ve Student Packu (už ověřeno).
+- Hosting **GitHub Pages** přes GitHub Actions (`.github/workflows/pages.yml` nasadí jen složku `web/`). Repo je veřejné, takže Pages jsou zdarma.
 - Doména **padee.app** (Name.com). Doména `.app` vyžaduje HTTPS – GitHub Pages ho zařídí sám (Let's Encrypt), stačí zaškrtnout „Enforce HTTPS“.
 - DNS na Name.com:
   - `A` záznamy pro `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
@@ -46,17 +46,17 @@ Mezi stránkami se chodí jen odkazy v patičce a odkazem „← zpět“ na pod
   - `CNAME` `www` → `zdendis27.github.io`
   - doménu ověřit v GitHubu (Settings → Pages → Verified domains, TXT záznam), ať ji nikdo nepřevezme.
 - E-mail `hi@padee.app` jako přeposílání na osobní schránku (Name.com forwarding, Cloudflare Email Routing nebo ImprovMX). Ten samý e-mail se pak hodí jako odesílatel Supabase e-mailů.
-- Analytika: žádná, nebo bez cookies (Simple Analytics ze Student Packu) → nepotřebujeme cookie lištu.
+- Analytika: žádná, písma hostujeme sami (žádné Google Fonts) → žádné cookies, žádná cookie lišta.
 - Jazyk: angličtina (rozhodnuto 22. 12.). Oficiální odznak App Store si nechává vlastní velká písmena, ten se upravovat nesmí.
 
 ## 5. Postup (úkoly)
 
-1. [ ] Schválit vzhled v design bloku (úvod mobil + desktop, podstránka).
+1. [x] Schválit vzhled v design bloku (úvod mobil + desktop, podstránka).
 2. [ ] Založit aplikaci v App Store Connect → získat App ID (pro odkaz a Smart Banner).
-3. [ ] Připravit assety: výřez džungle pro hero (WebP, 2 velikosti), listí SVG, logo SVG, OG obrázek 1200×630, favicon, apple-touch-icon.
-4. [ ] Napsat texty: úvodní věta + 3 body, FAQ, podmínky, soukromí, credits (Claude připraví návrh, Zdeněk upraví).
-5. [ ] Postavit `web/` (index + 4 podstránky, společné CSS).
-6. [ ] GitHub Actions workflow pro nasazení na Pages.
+3. [x] Připravit assety: výřez džungle pro hero (WebP, 2 velikosti), listí SVG, logo SVG, OG obrázek 1200×630, favicon, apple-touch-icon.
+4. [x] Napsat texty: úvodní věta + 3 body, FAQ, podmínky, soukromí, credits (Claude připraví návrh, Zdeněk upraví).
+5. [x] Postavit `web/` (index + 4 podstránky, společné CSS).
+6. [x] GitHub Actions workflow pro nasazení na Pages.
 7. [ ] DNS na Name.com + vlastní doména + Enforce HTTPS (Zdeněk, 10 minut).
 8. [ ] E-mailové přeposílání `hi@padee.app`.
 9. [ ] Kontrola: náhled odkazu v Instagramu/iMessage, Lighthouse (výkon, přístupnost), test na iPhonu.
