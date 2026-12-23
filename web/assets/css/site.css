@@ -51,7 +51,10 @@ a{color:var(--cream)}a:hover,a:focus-visible{color:var(--lime)}
 }
 
 /* ---------- podstránky ---------- */
-.page{position:relative;overflow:hidden;min-height:100vh;min-height:100svh}
+/* Pozor: overflow:hidden na <body> by na mobilu zablokovalo scrollování celé stránky.
+   Listí proto ořezává vlastní vrstva .leaves, ne body. */
+.page{position:relative;min-height:100vh;min-height:100svh}
+.leaves{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .page .leaf{display:block}
 .page .leaf.r{right:-120px;top:-20px;width:260px;opacity:.85}
 .page .leaf.tl{left:-70px;top:-60px;width:300px;opacity:.8}
