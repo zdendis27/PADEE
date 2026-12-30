@@ -55,14 +55,38 @@ V dashboardu **SQL Editor → New query**, vlož celý obsah `supabase/migration
 Sign in with Apple funguje jen s placeným **Apple Developer Programem** (99 USD/rok). S bezplatným „Personal Team“ se capability v Xcode vůbec nenabídne. Do té doby se dá přihlásit 6místným kódem z e-mailu:
 
 1. Dashboard → **Authentication → Sign In / Providers → Email**: musí být zapnuté (výchozí stav).
-2. Supabase dovolí upravit šablonu jen s **vlastním SMTP**. Nejjednodušší je Gmail: na [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) vytvoř heslo aplikace (vyžaduje dvoufázové ověření). V dashboardu otevři **Authentication → Emails → SMTP Settings**, zapni **Enable custom SMTP** a vyplň: Host `smtp.gmail.com`, Port `465`, Username a Sender email = tvůj Gmail, Password = heslo aplikace bez mezer, Sender name `padee`. Pak **Save**.
+2. Supabase dovolí upravit šablonu jen s **vlastním SMTP** (SMTP = server, přes který se e-maily odesílají). Používáme Resend s doménou padee.app, postup je v části 3c.
 3. Dashboard → **Authentication → Emails → Templates → Magic Link** (totéž i u **Confirm signup**, tu dostane nový uživatel při prvním přihlášení). Do textu e-mailu přidej řádek
    `Tvůj kód do padee: {{ .Token }}` a dej **Save**. Bez toho by e-mail obsahoval jen odkaz a žádný kód.
 4. V aplikaci zadej e-mail → **Poslat kód na e-mail** → opiš kód.
 
-> Gmail pošle až 500 e-mailů denně, na vývoj i betu to stačí.
+> Resend zdarma pošle 100 e-mailů denně a 3 000 měsíčně, na vývoj i betu to stačí.
 
 Krok 4b (capability) přeskoč, dokud nemáš placený program. Tlačítko Apple v aplikaci zatím skončí chybou 1000.
+
+## 3c. Odesílání e-mailů z padee.app (Resend)
+
+Kódy chodí z adresy `login@padee.app`. Adresa slouží jen k odesílání, schránku k ní mít nemusíš.
+
+1. **Účet:** založ si ho na [resend.com](https://resend.com).
+2. **Doména:** [Domains](https://resend.com/domains) → **Add Domain** → `padee.app`, region Ireland (`eu-west-1`). Resend vypíše DNS záznamy.
+3. **DNS:** na Name.com otevři DNS záznamy domény a přidej ty z Resendu. Hodnoty kopíruj přesně. Do pole Host patří jen část před `.padee.app` (např. `send`). Stávající záznamy pro web nech být. V Resendu pak klikni na **Verify** a počkej na stav **Verified**.
+   - DKIM (TXT) je podpis, kterým příjemce ověří, že e-mail opravdu poslala naše doména.
+   - SPF (TXT) a MX na `send` říkají, který server smí odesílat a kam se vracejí nedoručené zprávy.
+4. **API klíč:** [API Keys](https://resend.com/api-keys) → **Create API Key**, oprávnění **Sending access**, doména `padee.app`. Klíč se ukáže jen jednou. Nepatří do kódu, do gitu ani do chatu.
+5. **Supabase:** **Authentication → Emails → SMTP Settings** a přepiš údaje:
+
+   | Pole | Hodnota |
+   | --- | --- |
+   | Sender email | `login@padee.app` |
+   | Sender name | `padee` |
+   | Host | `smtp.resend.com` |
+   | Port | `465` |
+   | Username | `resend` |
+   | Password | API klíč z kroku 4 |
+
+6. **Test:** nech si v aplikaci poslat kód a zkontroluj odesílatele. Když nepřijde, podívej se do [Resend → Emails](https://resend.com/emails) a do logů Auth v Supabase.
+7. **Úklid:** až to funguje, smaž staré [heslo aplikace u Googlu](https://myaccount.google.com/apppasswords).
 
 ## 4. Xcode
 
