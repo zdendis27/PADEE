@@ -42,7 +42,7 @@ final class ScoreViewModel {
         rules: MatchRules,
         firstServer: Team,
         startedAt: Date = .now,
-        store: MatchStore = MatchStore(),
+        store: MatchStore = .shared,
         haptics: HapticPlaying = WatchHaptics()
     ) {
         self.match = PadelMatch(rules: rules, firstServer: firstServer)
@@ -56,7 +56,7 @@ final class ScoreViewModel {
     /// Pokračování v uloženém zápase (např. po pádu aplikace).
     init(
         restoring saved: SavedMatch,
-        store: MatchStore = MatchStore(),
+        store: MatchStore = .shared,
         haptics: HapticPlaying = WatchHaptics()
     ) {
         self.match = saved.match
@@ -166,8 +166,29 @@ final class ScoreViewModel {
     // MARK: - Odeslání do iPhonu
 
     /// Zápas zabalený pro odeslání do iPhonu (po ťuknutí na „Uložit“).
-    func completedMatch(endedAt: Date = .now) -> CompletedMatch {
-        CompletedMatch(id: matchId, match: match, startedAt: startedAt, endedAt: endedAt, pointTimes: pointTimes)
+    func completedMatch(now: Date = .now, workout: WorkoutSummary = WorkoutSummary()) -> CompletedMatch {
+        CompletedMatch(
+            id: matchId, match: match, startedAt: startedAt, endedAt: endDate(now: now), pointTimes: pointTimes,
+            averageHeartRate: workout.averageHeartRate, activeCalories: workout.activeCalories
+        )
+    }
+
+    // MARK: - Konec zápasu
+
+    /// Kdy se na zápas naposledy sáhlo: poslední bod, nebo začátek zápasu.
+    var lastActivity: Date { pointTimes.last ?? startedAt }
+
+    /// Jak dlouho po posledním bodu ještě věříme, že se pořád hrálo.
+    static let longestBreak: TimeInterval = 30 * 60
+
+    /// Kdy zápas skončil. Neplatí „teď“, protože hráč může na „Uložit“ ťuknout
+    /// až po sprše, nebo druhý den, a zápas by pak trval desítky hodin.
+    ///
+    /// - Dohraný zápas skončil posledním bodem.
+    /// - Nedohraný skončil teď, pokud se nedávno hrálo; jinak posledním bodem.
+    func endDate(now: Date = .now) -> Date {
+        if isFinished { return lastActivity }
+        return now.timeIntervalSince(lastActivity) > Self.longestBreak ? lastActivity : now
     }
 
     // MARK: - Pomocné

@@ -29,6 +29,11 @@ struct MatchEndView: View {
                     Text(durationText)
                         .font(.padee(12))
                         .foregroundStyle(PadeeTheme.secondaryText)
+                    if let workoutText {
+                        Text(workoutText)
+                            .font(.padee(12))
+                            .foregroundStyle(PadeeTheme.secondaryText)
+                    }
                 }
                 .padding(.vertical, 6)
 
@@ -88,13 +93,23 @@ struct MatchEndView: View {
 
     /// Délka zápasu, např. „1 h 12 min“.
     private var durationText: String {
-        let duration = Date.now.timeIntervalSince(score.startedAt)
+        let duration = score.endDate().timeIntervalSince(score.startedAt)
         return Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+
+    /// Tep a kalorie, např. „Ø 142 tepů · 610 kcal“. Bez povoleného Zdraví `nil`.
+    private var workoutText: String? {
+        let workout = flow.workoutSummary
+        let parts = [
+            workout.averageHeartRate.map { "Ø \($0) tepů" },
+            workout.activeCalories.map { "\($0) kcal" },
+        ].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
 #Preview {
-    let store = MatchStore(defaults: .init(suiteName: "preview")!)
+    let store = MatchStore.temporary()
     let score = ScoreViewModel(rules: .standard, firstServer: .team1, store: store)
     return MatchEndView(score: score, flow: MatchFlowViewModel(store: store))
 }

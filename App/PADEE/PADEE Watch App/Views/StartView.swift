@@ -42,6 +42,14 @@ struct StartView: View {
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .capsule)
                 }
+
+                // Uložené zápasy, které iPhone ještě nemá. Nic se s nimi dělat
+                // nemusí, řádek jen ujistí, že se neztratily.
+                if flow.pendingCount > 0 {
+                    Label("Čeká na iPhone: \(flow.pendingCount)", systemImage: "iphone")
+                        .font(.padee(11))
+                        .foregroundStyle(PadeeTheme.secondaryText)
+                }
             }
             .padding(.horizontal, 4)
             .toolbar {
@@ -64,5 +72,5 @@ struct StartView: View {
 }
 
 #Preview {
-    StartView(flow: MatchFlowViewModel(store: MatchStore(defaults: .init(suiteName: "preview")!)))
+    StartView(flow: MatchFlowViewModel(store: .temporary()))
 }

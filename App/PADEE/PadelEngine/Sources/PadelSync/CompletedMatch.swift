@@ -22,13 +22,22 @@ public struct CompletedMatch: Codable, Equatable, Sendable, Identifiable {
     public let match: PadelMatch
     /// Kdy zápas začal.
     public let startedAt: Date
-    /// Kdy hráč na hodinkách ťukl na „Uložit“.
+    /// Kdy zápas skončil (u dohraného zápasu čas posledního bodu).
     public let endedAt: Date
     /// Čas každého bodu, ve stejném pořadí jako `match.points`.
     /// Může být prázdné (např. zápas rozehraný ve starší verzi aplikace).
     public let pointTimes: [Date]
 
-    public init(id: UUID, match: PadelMatch, startedAt: Date, endedAt: Date, pointTimes: [Date]) {
+    /// Průměrný tep za zápas (tepy za minutu). `nil` = hodinky ho nezměřily,
+    /// nebo hráč nepovolil přístup ke Zdraví.
+    public let averageHeartRate: Int?
+    /// Aktivní kalorie spálené během zápasu (kcal), nebo `nil`.
+    public let activeCalories: Int?
+
+    public init(
+        id: UUID, match: PadelMatch, startedAt: Date, endedAt: Date, pointTimes: [Date],
+        averageHeartRate: Int? = nil, activeCalories: Int? = nil
+    ) {
         self.id = id
         self.match = match
         self.startedAt = startedAt
@@ -36,6 +45,8 @@ public struct CompletedMatch: Codable, Equatable, Sendable, Identifiable {
         // což se může stát třeba po ručním posunu hodin v hodinkách.
         self.endedAt = max(endedAt, startedAt)
         self.pointTimes = pointTimes
+        self.averageHeartRate = averageHeartRate
+        self.activeCalories = activeCalories
     }
 
     /// Dohrál se zápas až do konce? Jinak jde do databáze jako nedohraný.
@@ -45,6 +56,10 @@ public struct CompletedMatch: Codable, Equatable, Sendable, Identifiable {
 
     /// Klíč ve slovníku, který se posílá přes `WCSession.transferUserInfo`.
     public static let userInfoKey = "padee.completedMatch"
+
+    /// Klíč s id zápasu (text). Hodinky podle něj poznají, který zápas z fronty
+    /// už se doručil, aniž by musely rozbalovat celý JSON.
+    public static let matchIdKey = "padee.matchId"
 
     /// Zabalí zápas do JSONu (WatchConnectivity umí posílat jen jednoduché typy, např. `Data`).
     public func encoded() throws -> Data {

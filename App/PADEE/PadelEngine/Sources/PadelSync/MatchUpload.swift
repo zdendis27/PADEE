@@ -26,6 +26,9 @@ public struct MatchUpload: Codable, Equatable, Sendable {
     public let endedAt: String
     /// 1 nebo 2; `nil` u nedohraného zápasu.
     public let winnerTeam: Int?
+    /// Průměrný tep a aktivní kalorie z HealthKitu; `nil`, když nejsou.
+    public let avgHeartRate: Int?
+    public let activeCalories: Int?
     public let sets: [SetRow]
     public let points: [PointRow]
 
@@ -79,6 +82,8 @@ public struct MatchUpload: Codable, Equatable, Sendable {
         case startedAt = "started_at"
         case endedAt = "ended_at"
         case winnerTeam = "winner_team"
+        case avgHeartRate = "avg_heart_rate"
+        case activeCalories = "active_calories"
     }
 }
 
@@ -102,6 +107,10 @@ extension MatchUpload {
         startedAt = Self.timestamp(completed.startedAt)
         endedAt = Self.timestamp(completed.endedAt)
         winnerTeam = state.winner?.rawValue
+        // Databáze přijme jen tep 30–250 a nezáporné kalorie. Nesmyslné měření
+        // radši vynecháme, aby kvůli němu neodmítla celý zápas.
+        avgHeartRate = completed.averageHeartRate.flatMap { (30...250).contains($0) ? $0 : nil }
+        activeCalories = completed.activeCalories.flatMap { $0 >= 0 ? $0 : nil }
         sets = Self.setRows(for: match)
 
         // Časy bodů použijeme, jen když jich je přesně tolik jako bodů.

@@ -155,4 +155,31 @@ struct MatchUploadTests {
             try CompletedMatch.decoded(from: Data(json.utf8))
         }
     }
+
+    @Test("Tep a kalorie jdou do databáze, nesmyslné hodnoty se vynechají")
+    func healthData() {
+        func upload(_ heartRate: Int?, _ calories: Int?) -> MatchUpload {
+            MatchUpload(CompletedMatch(
+                id: UUID(), match: match(points: [.team1]), startedAt: start, endedAt: start,
+                pointTimes: [], averageHeartRate: heartRate, activeCalories: calories
+            ))
+        }
+        #expect(upload(142, 610).avgHeartRate == 142)
+        #expect(upload(142, 610).activeCalories == 610)
+        #expect(upload(nil, nil).avgHeartRate == nil)
+        // Databáze má na tep podmínku 30–250; celý zápas by jinak odmítla.
+        #expect(upload(0, -5).avgHeartRate == nil)
+        #expect(upload(0, -5).activeCalories == nil)
+    }
+
+    @Test("Zápas ze starší verze hodinek bez tepu a kalorií jde načíst")
+    func decodesWithoutHealthData() throws {
+        let original = completed(match(points: [.team1, .team2]))
+        var json = try #require(JSONSerialization.jsonObject(with: original.encoded()) as? [String: Any])
+        json["averageHeartRate"] = nil
+        json["activeCalories"] = nil
+        let decoded = try CompletedMatch.decoded(from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.id == original.id)
+        #expect(decoded.averageHeartRate == nil)
+    }
 }

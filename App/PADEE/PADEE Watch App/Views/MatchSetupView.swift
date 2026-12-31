@@ -55,6 +55,6 @@ struct MatchSetupView: View {
 
 #Preview {
     NavigationStack {
-        MatchSetupView(flow: MatchFlowViewModel(store: MatchStore(defaults: .init(suiteName: "preview")!)))
+        MatchSetupView(flow: MatchFlowViewModel(store: .temporary()))
     }
 }
