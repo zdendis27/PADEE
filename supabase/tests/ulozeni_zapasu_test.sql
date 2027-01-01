@@ -14,7 +14,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'alice@example.com', '{"full_name": "Alice"}'),
@@ -33,6 +33,8 @@ create temporary table payload as select $json$
   "first_server_team": 2,
   "started_at": "2026-12-08T17:00:00.000Z",
   "ended_at": "2026-12-08T18:10:30.500Z",
+  "avg_heart_rate": 142,
+  "active_calories": 610,
   "sets": [
     {"set_number": 1, "team1_games": 6, "team2_games": 4},
     {"set_number": 2, "team1_games": 6, "team2_games": 6, "team1_tiebreak": 0, "team2_tiebreak": 2}
@@ -86,6 +88,13 @@ select is(
   (select ended_at - started_at from public.matches where id = '33333333-0000-0000-0000-000000000003'),
   interval '1 hour 10 minutes 30.5 seconds',
   'Začátek a konec zápasu se uložily i s milisekundami'
+);
+
+select is(
+  (select format('%s|%s', avg_heart_rate, active_calories) from public.matches
+   where id = '33333333-0000-0000-0000-000000000003'),
+  '142|610',
+  'Uložil se tep a kalorie z hodinek'
 );
 
 select is(

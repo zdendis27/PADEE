@@ -3,6 +3,10 @@
 // Ergonomie na kurtu: celá obrazovka jsou dvě velká tlačítka (levá polovina
 // = bod pro nás, pravá = bod pro soupeře), takže se dá trefit i v pohybu
 // a bez dívání. Nahoře je skóre setů a gemů, dole „zpět“ a stavový pruh.
+//
+// Always-On: se sklopeným zápěstím displej ztmavne, ale nezhasne. Zelená
+// a šedá plocha zmizí (svítící plocha žere baterii), tlačítka taky, a zůstane
+// čitelné skóre. Že k tomu došlo, řekne SwiftUI hodnotou `isLuminanceReduced`.
 
 import SwiftUI
 import PadelEngine
@@ -12,6 +16,9 @@ struct ScoreView: View {
     let score: ScoreViewModel
     /// Zavolá se, když má přijít obrazovka konce zápasu.
     var onEnd: () -> Void
+
+    /// `true` = zápěstí je dole a displej svítí jen tlumeně (Always-On).
+    @Environment(\.isLuminanceReduced) private var isDimmed
 
     /// Potvrzení předčasného ukončení (ať se zápas neukončí omylem).
     @State private var confirmingEnd = false
@@ -30,6 +37,8 @@ struct ScoreView: View {
                 scoreCapsule
                 Spacer()
                 bottomBar
+                    // `opacity` místo `if`: rozložení obrazovky se nehne.
+                    .opacity(isDimmed ? 0 : 1)
             }
             // Kapsle je posunutá pod systémové hodiny v pravém horním rohu
             // (bezpečná oblast hodinek je pro ni zbytečně velká).
@@ -68,9 +77,9 @@ struct ScoreView: View {
                     // Plynulá animace změny čísla (15 → 30).
                     .contentTransition(.numericText())
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(isDimmed ? Color(white: 0.75) : .white)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(background)
+            .background(isDimmed ? .black : background)
             // Celý obdélník je klikací, ne jen text uprostřed.
             .contentShape(.rect)
         }
@@ -132,7 +141,14 @@ struct ScoreView: View {
 }
 
 #Preview("Rozehraný zápas") {
-    let score = ScoreViewModel(rules: .standard, firstServer: .team1, store: MatchStore(defaults: .init(suiteName: "preview")!))
+    let score = ScoreViewModel(rules: .standard, firstServer: .team1, store: .temporary())
     for team in [Team.team1, .team1, .team2] { score.scorePoint(for: team) }
     return ScoreView(score: score, onEnd: {})
+}
+
+#Preview("Always-On") {
+    let score = ScoreViewModel(rules: .standard, firstServer: .team1, store: .temporary())
+    for team in [Team.team1, .team1, .team2] { score.scorePoint(for: team) }
+    return ScoreView(score: score, onEnd: {})
+        .environment(\.isLuminanceReduced, true)
 }

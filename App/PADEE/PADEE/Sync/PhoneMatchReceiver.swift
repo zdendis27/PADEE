@@ -47,16 +47,44 @@ final class PhoneMatchReceiver: NSObject, WCSessionDelegate {
         handle(message)
     }
 
+    /// Totéž, ale hodinky čekají na potvrzení. Odpovíme až ve chvíli, kdy je
+    /// zápas uložený ve frontě na disku; hodinky ho pak už nemusí posílat znovu.
+    nonisolated func session(
+        _ session: WCSession,
+        didReceiveMessage message: [String: Any],
+        replyHandler: @escaping ([String: Any]) -> Void
+    ) {
+        guard let match = decode(message) else {
+            replyHandler([:]) // bez id = nepřijato
+            return
+        }
+        Task { @MainActor in
+            self.onReceive(match)
+            replyHandler([CompletedMatch.matchIdKey: match.id.uuidString])
+        }
+    }
+
     /// Společné zpracování obou cest. Stejný zápas může přijít dvakrát
     /// (jednou každou cestou); fronta i databáze ho poznají podle id.
     nonisolated private func handle(_ payload: [String: Any]) {
-        guard let data = payload[CompletedMatch.userInfoKey] as? Data else { return }
+        guard let match = decode(payload) else { return }
+        Task { @MainActor in
+            self.onReceive(match)
+            // Zápas je uložený na disku, dáme hodinkám vědět. Potvrzení jde taky
+            // frontou, takže dorazí, i když teď hodinky nejsou v dosahu.
+            WCSession.default.transferUserInfo([CompletedMatch.matchIdKey: match.id.uuidString])
+        }
+    }
+
+    /// Vytáhne zápas ze slovníku. Neplatná data (např. jiná verze aplikace
+    /// na hodinkách) zahodíme a vrátíme `nil`.
+    nonisolated private func decode(_ payload: [String: Any]) -> CompletedMatch? {
+        guard let data = payload[CompletedMatch.userInfoKey] as? Data else { return nil }
         do {
-            let match = try CompletedMatch.decoded(from: data)
-            Task { @MainActor in self.onReceive(match) }
+            return try CompletedMatch.decoded(from: data)
         } catch {
-            // Neplatná data (např. jiná verze aplikace na hodinkách) zahodíme.
             print("PADEE: zápas z hodinek nejde přečíst: \(error)")
+            return nil
         }
     }
 

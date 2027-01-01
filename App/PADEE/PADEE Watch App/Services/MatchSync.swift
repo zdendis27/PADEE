@@ -10,6 +10,11 @@
 // Když dorazí obě kopie, nevadí to: iPhone i databáze poznají stejný zápas
 // podle id a podruhé ho neuloží.
 //
+// Potvrzení: zápas zůstává v databázi hodinek (MatchStore), dokud se nedozvíme,
+// že ho aplikace na iPhonu opravdu uložila. Potvrzení (id zápasu) posílá ona
+// sama: u `sendMessage` jako odpověď, u fronty stejnou cestou zpátky.
+// Nepotvrzené zápasy se pošlou znovu při spuštění a když se iPhone objeví v dosahu.
+//
 // iPhone zápas přijme v `PhoneMatchReceiver` a nahraje ho do Supabase.
 
 import Foundation
@@ -18,7 +23,11 @@ import WatchConnectivity
 
 /// Cokoli, co umí odeslat dokončený zápas. Díky protokolu můžou testy
 /// místo skutečné WatchConnectivity použít falešný odesílač.
-protocol MatchSending {
+protocol MatchSending: AnyObject {
+    /// Zavolá se s id zápasu, jakmile ho iPhone přijal.
+    var onDelivered: ((UUID) -> Void)? { get set }
+    /// Zavolá se, když se iPhone objeví v dosahu.
+    var onReachable: (() -> Void)? { get set }
     func send(_ match: CompletedMatch)
 }
 
@@ -30,6 +39,9 @@ protocol MatchSending {
 final class WatchMatchSender: NSObject, MatchSending, WCSessionDelegate {
 
     static let shared = WatchMatchSender()
+
+    var onDelivered: ((UUID) -> Void)?
+    var onReachable: (() -> Void)?
 
     /// Zápasy uložené dřív, než se spojení stihlo aktivovat (krátce po startu aplikace).
     private var waiting: [CompletedMatch] = []
@@ -52,16 +64,27 @@ final class WatchMatchSender: NSObject, MatchSending, WCSessionDelegate {
 
     private func transfer(_ match: CompletedMatch) {
         do {
-            let payload: [String: Any] = [CompletedMatch.userInfoKey: try match.encoded()]
+            let id = match.id.uuidString
+            let payload: [String: Any] = [
+                CompletedMatch.userInfoKey: try match.encoded(),
+                CompletedMatch.matchIdKey: id,
+            ]
             let session = WCSession.default
             if session.isReachable {
                 // Rychlá cesta. Chybu jen zapíšeme do logu, záložní fronta níže zápas doručí.
-                session.sendMessage(payload, replyHandler: nil) { error in
+                // `@Sendable`: systém oba bloky volá na vedlejším vlákně.
+                session.sendMessage(payload, replyHandler: { @Sendable reply in
+                    self.confirmDelivery(reply)
+                }, errorHandler: { @Sendable error in
                     print("PADEE: přímé odeslání zápasu selhalo: \(error)")
-                }
+                })
             }
-            // Záložní cesta vždy: fronta doručí zápas i později.
-            session.transferUserInfo(payload)
+            // Záložní cesta vždy: fronta doručí zápas i později. Jen ho tam
+            // nedáváme podruhé, když už v ní z minula čeká.
+            let isQueued = session.outstandingUserInfoTransfers.contains {
+                $0.userInfo[CompletedMatch.matchIdKey] as? String == id
+            }
+            if !isQueued { session.transferUserInfo(payload) }
         } catch {
             // Zakódování `CompletedMatch` selhat nemá (jsou to jen čísla a data).
             // Kdyby přece, nechceme kvůli tomu shodit aplikaci na kurtu.
@@ -69,7 +92,35 @@ final class WatchMatchSender: NSObject, MatchSending, WCSessionDelegate {
         }
     }
 
+    /// Vytáhne z potvrzení id zápasu a předá ho dál na hlavní vlákno.
+    nonisolated private func confirmDelivery(_ payload: [String: Any]) {
+        guard let text = payload[CompletedMatch.matchIdKey] as? String,
+              let id = UUID(uuidString: text) else { return }
+        Task { @MainActor in self.onDelivered?(id) }
+    }
+
     // MARK: - WCSessionDelegate
+
+    /// iPhone potvrzuje zápas, který dostal přes frontu `transferUserInfo`.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        confirmDelivery(userInfo)
+    }
+
+    /// Přenos z fronty skončil. Úspěch tady schválně neznamená „doručeno“:
+    /// systém ho hlásí, i když aplikace na iPhonu zápas ještě neuložila.
+    nonisolated func session(
+        _ session: WCSession,
+        didFinish userInfoTransfer: WCSessionUserInfoTransfer,
+        error: (any Error)?
+    ) {
+        if let error { print("PADEE: přenos zápasu z fronty selhal: \(error)") }
+    }
+
+    /// iPhone se objevil v dosahu: dobrá chvíle doposlat, co mu chybí.
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        Task { @MainActor in self.onReachable?() }
+    }
 
     /// Systém volá delegáta na vedlejším vlákně. `nonisolated` říká, že metoda
     /// neběží na hlavním vlákně (výchozí izolace projektu je MainActor),
